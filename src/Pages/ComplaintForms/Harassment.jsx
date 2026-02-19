@@ -10,12 +10,15 @@ import {
   Image,
   PermissionsAndroid,
   Platform,
+  ActivityIndicator,
 } from "react-native";
 import Icon from "react-native-vector-icons/Ionicons";
 import { launchCamera, launchImageLibrary } from "react-native-image-picker";
 import { BASE_URL } from "../../config/api";
 import { useContext } from "react";
 import { UserContext } from "../../context/UserContext";
+import useTabHeaderTitle from '../../Components/useTabHeaderTitle'
+
 
 const harassmentTypes = [
   "Ragging",
@@ -38,7 +41,7 @@ const accusedTypes = [
   "Unknown",
 ];
 
-export default function Harassment() {
+export default function Harassment({ navigation }) {
   const [type, setType] = useState("Select type");
   const [accusedType, setAccusedType] = useState("Select type");
 
@@ -59,6 +62,12 @@ export default function Harassment() {
 
   const { user } = useContext(UserContext);
 
+  const [submitting, setSubmitting] = useState(false);
+  const [successModal, setSuccessModal] = useState(false);
+
+
+  useTabHeaderTitle(navigation, "Harassment Complaints", true);
+
 
   /* CAMERA PERMISSION */
   const requestCameraPermission = async () => {
@@ -73,43 +82,51 @@ export default function Harassment() {
 
   const openCamera = async () => {
     setShowPicker(false);
-    const ok = await requestCameraPermission();
-    if (!ok) return;
 
-    launchCamera({ mediaType: "photo", quality: 0.7 }, (res) => {
-      if (!res.didCancel && !res.errorCode) {
-        setImage(res.assets[0]);
-      }
-    });
+    setTimeout(async () => {
+      const ok = await requestCameraPermission();
+      if (!ok) return;
+
+      launchCamera(
+        { mediaType: "photo", quality: 0.7, includeBase64: true },
+        (res) => {
+          if (!res.didCancel && !res.errorCode && res.assets?.length > 0) {
+            setImage(res.assets[0]);
+          }
+        }
+      );
+    }, 400);
   };
+
 
   const openGallery = () => {
     setShowPicker(false);
-    launchImageLibrary({ mediaType: "photo", quality: 0.7 }, (res) => {
-      if (!res.didCancel && !res.errorCode) {
-        setImage(res.assets[0]);
-      }
-    });
+
+    setTimeout(() => {
+      launchImageLibrary(
+        { mediaType: "photo", quality: 0.7, includeBase64: true },
+        (res) => {
+          if (!res.didCancel && !res.errorCode && res.assets?.length > 0) {
+            setImage(res.assets[0]);
+          }
+        }
+      );
+    }, 400);
   };
 
   const submitComplaint = async () => {
-  if (
-    type === "Select type" ||
-    !date ||
-    !description
-  ) {
-    alert("Please fill all required fields");
-    return;
-  }
+    if (type === "Select type" || !date || !description.trim()) {
+      return;
+    }
 
-  const payload = {
-    title: `${type} Complaint`,
-    category: "Harassment / Ragging",
+    const payload = {
+      title: `${type} Complaint`,
+      category: "Harassment / Ragging",
 
-    location: location || "N/A",
-    roomNo: "N/A",
+      location: location || "N/A",
+      roomNo: "N/A",
 
-    description: `
+      description: `
 Type: ${type}
 Accused Type: ${accusedType}
 Name: ${name}
@@ -123,42 +140,45 @@ Details:
 ${description}
     `,
 
-    image: image?.uri || "",   // ✅ SAME AS CLASSROOM
-    status: "Pending",
-    user: user._id,
+      image: image?.base64
+        ? `data:image/jpeg;base64,${image.base64}`
+        : "",
+
+      status: "Pending",
+      user: user._id,
+    };
+
+    try {
+      setSubmitting(true);
+
+      const res = await fetch(`${BASE_URL}/complaints`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (res.ok) {
+        setSuccessModal(true);
+
+        // RESET FORM
+        setType("Select type");
+        setAccusedType("Select type");
+        setName("");
+        setDepartment("");
+        setDate("");
+        setTime("");
+        setLocation("");
+        setDescription("");
+        setWitnesses("");
+        setImage(null);
+      }
+    } catch (err) {
+      console.log(err);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  try {
-    const res = await fetch(`${BASE_URL}/complaints`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(payload),
-    });
-
-    if (res.ok) {
-      alert("Complaint submitted successfully");
-
-      // RESET FORM
-      setType("Select type");
-      setAccusedType("Select type");
-      setName("");
-      setDepartment("");
-      setDate("");
-      setTime("");
-      setLocation("");
-      setDescription("");
-      setWitnesses("");
-      setImage(null);
-    } else {
-      alert("Failed to submit complaint");
-    }
-  } catch (err) {
-    console.log(err);
-    alert("Server not reachable");
-  }
-};
 
 
 
@@ -203,7 +223,7 @@ ${description}
           <TouchableOpacity
             style={styles.inputBox}
             onPress={() => setShowAccusedMenu(true)}
-            
+
           >
             <Text
               style={
@@ -222,7 +242,8 @@ ${description}
             style={styles.inputBox}
             value={name}
             onChangeText={setName}
-            placeholder = "Name of the accused person"
+            placeholder="Name of the accused person"
+            placeholderTextColor="#94A3B8"
           />
 
           <Text style={styles.label}>Department / Other Details</Text>
@@ -230,16 +251,17 @@ ${description}
             style={styles.inputBox}
             value={department}
             onChangeText={setDepartment}
-            placeholder = "Details of the accused person"
+            placeholder="Details of the accused person"
+            placeholderTextColor="#94A3B8"
           />
         </View>
 
         {/* INCIDENT DETAILS */}
         <Text style={styles.label}>Date of Incident *</Text>
-        <TextInput style={styles.inputBox} value={date} onChangeText={setDate} placeholder = "dd/mm/yyyy"/>
+        <TextInput style={styles.inputBox} value={date} onChangeText={setDate} placeholder="dd/mm/yyyy" placeholderTextColor="#94A3B8" />
 
         <Text style={styles.label}>Time of Incident</Text>
-        <TextInput style={styles.inputBox} value={time} onChangeText={setTime} placeholder = "__:__"/>
+        <TextInput style={styles.inputBox} value={time} onChangeText={setTime} placeholder="__:__" placeholderTextColor="#94A3B8" />
 
         <Text style={styles.label}>Location</Text>
         <TextInput
@@ -247,6 +269,7 @@ ${description}
           value={location}
           onChangeText={setLocation}
           placeholder="e.g., Block A Corridor, Canteen"
+          placeholderTextColor="#94A3B8"
         />
 
         <Text style={styles.label}>Describe the Incident *</Text>
@@ -256,6 +279,7 @@ ${description}
           value={description}
           onChangeText={setDescription}
           placeholder="Please provide a detailed description of what happened..."
+          placeholderTextColor="#94A3B8"
         />
 
         <Text style={styles.label}>Witnesses (if any)</Text>
@@ -265,6 +289,7 @@ ${description}
           value={witnesses}
           onChangeText={setWitnesses}
           placeholder="Names and contact details of witnesses"
+          placeholderTextColor="#94A3B8"
         />
 
         {/* 📸 IMAGE UPLOAD */}
@@ -278,7 +303,7 @@ ${description}
             <>
               <Icon name="cloud-upload-outline" size={30} color="#64748B" />
               <Text style={styles.uploadText}>Tap to upload</Text>
-              <Text style={styles.uploadHint}>Photos up to 10MB</Text>
+
             </>
           ) : (
             <>
@@ -295,9 +320,22 @@ ${description}
 
 
         {/* SUBMIT */}
-        <TouchableOpacity style={styles.submitBtn} onPress={submitComplaint}>
-          <Text style={styles.submitText}>Submit Complaint</Text>
+        <TouchableOpacity
+          style={[
+            styles.submitBtn,
+            submitting && { opacity: 0.7 },
+          ]}
+          onPress={submitComplaint}
+          disabled={submitting}
+        >
+          {submitting ? (
+            <ActivityIndicator color="#fff" />
+
+          ) : (
+            <Text style={styles.submitText}>Submit Complaint</Text>
+          )}
         </TouchableOpacity>
+
       </View>
 
       {/* PICKER MODAL */}
@@ -323,6 +361,32 @@ ${description}
           </View>
         </View>
       </Modal>
+
+      <Modal
+        transparent
+        visible={successModal}
+        animationType="fade"
+        onRequestClose={() => setSuccessModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.successCard}>
+            <Icon name="checkmark-circle" size={64} color="#16A34A" />
+
+            <Text style={styles.successTitle}>Complaint Submitted</Text>
+            <Text style={styles.successSubtitle}>
+              Your harassment complaint has been registered successfully.
+            </Text>
+
+            <TouchableOpacity
+              style={styles.successBtn}
+              onPress={() => setSuccessModal(false)}
+            >
+              <Text style={styles.successBtnText}>Done</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
 
       {/* TYPE MODALS */}
       <Modal transparent visible={showTypeMenu}>
@@ -478,7 +542,7 @@ const styles = StyleSheet.create({
     height: 180,              // ✅ FIXED HEIGHT
     alignItems: "center",
     justifyContent: "center",
-    marginBottom:24,
+    marginBottom: 24,
     backgroundColor: "#F8FAFC",
     overflow: "hidden",       // ✅ REQUIRED
   },
@@ -520,7 +584,7 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderRadius: 14,
     alignItems: "center",
-    
+
   },
 
   submitText: {
@@ -584,6 +648,43 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: "#0F172A",
   },
+
+  successCard: {
+    backgroundColor: "#fff",
+    borderRadius: 18,
+    padding: 24,
+    alignItems: "center",
+    width: "85%",
+  },
+
+  successTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#0F172A",
+    marginTop: 10,
+    marginBottom: 6,
+  },
+
+  successSubtitle: {
+    fontSize: 14,
+    color: "#64748B",
+    textAlign: "center",
+    marginBottom: 20,
+  },
+
+  successBtn: {
+    backgroundColor: "#2563EB",
+    borderRadius: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 32,
+  },
+
+  successBtnText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "600",
+  },
+
 
 });
 

@@ -8,12 +8,15 @@ import {
   TextInput,
   Image,
   Modal,
+  ActivityIndicator,
 } from "react-native";
 import Icon from "react-native-vector-icons/Ionicons";
 import { launchCamera, launchImageLibrary } from "react-native-image-picker";
 import { BASE_URL } from "../../config/api";
 import { useContext } from "react";
 import { UserContext } from "../../context/UserContext";
+import useTabHeaderTitle from '../../Components/useTabHeaderTitle'
+
 
 const categories = [
   "Campus Cleanliness",
@@ -23,7 +26,7 @@ const categories = [
   "Others",
 ];
 
-export default function General() {
+export default function General({ navigation }) {
   const [category, setCategory] = useState("Campus Cleanliness");
   const [showCategoryMenu, setShowCategoryMenu] = useState(false);
 
@@ -36,29 +39,50 @@ export default function General() {
 
   const { user } = useContext(UserContext);
 
+  const [submitting, setSubmitting] = useState(false);
+  const [successModal, setSuccessModal] = useState(false);
+
+
+  useTabHeaderTitle(navigation, "General Complaints", true);
+
   /* 📸 IMAGE PICKERS */
-  const openCamera = () => {
+  const openCamera = async () => {
     setShowPicker(false);
-    launchCamera({ mediaType: "photo", quality: 0.7 }, (res) => {
-      if (!res.didCancel && !res.errorCode) {
-        setImage(res.assets[0]);
-      }
-    });
+
+    setTimeout(async () => {
+      const ok = await requestCameraPermission();
+      if (!ok) return;
+
+      launchCamera(
+        { mediaType: "photo", quality: 0.7, includeBase64: true },
+        (res) => {
+          if (!res.didCancel && !res.errorCode && res.assets?.length > 0) {
+            setImage(res.assets[0]);
+          }
+        }
+      );
+    }, 400);
   };
+
 
   const openGallery = () => {
     setShowPicker(false);
-    launchImageLibrary({ mediaType: "photo", quality: 0.7 }, (res) => {
-      if (!res.didCancel && !res.errorCode) {
-        setImage(res.assets[0]);
-      }
-    });
+
+    setTimeout(() => {
+      launchImageLibrary(
+        { mediaType: "photo", quality: 0.7, includeBase64: true },
+        (res) => {
+          if (!res.didCancel && !res.errorCode && res.assets?.length > 0) {
+            setImage(res.assets[0]);
+          }
+        }
+      );
+    }, 400);
   };
 
   /* 🚀 SUBMIT COMPLAINT */
   const submitComplaint = async () => {
     if (!category || !title.trim() || !location.trim()) {
-      alert("Please fill all required fields");
       return;
     }
 
@@ -68,12 +92,17 @@ export default function General() {
       location,
       roomNo: "N/A",
       description,
-      image: image?.uri || "",
+      image: image?.base64
+        ? `data:image/jpeg;base64,${image.base64}`
+        : "",
+
       status: "Pending",
       user: user._id,
     };
 
     try {
+      setSubmitting(true);
+
       const res = await fetch(`${BASE_URL}/complaints`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -81,7 +110,7 @@ export default function General() {
       });
 
       if (res.ok) {
-        alert("Complaint submitted successfully");
+        setSuccessModal(true);
 
         // RESET FORM
         setCategory("Campus Cleanliness");
@@ -89,14 +118,14 @@ export default function General() {
         setTitle("");
         setDescription("");
         setImage(null);
-      } else {
-        alert("Failed to submit complaint");
       }
     } catch (err) {
       console.log(err);
-      alert("Server not reachable");
+    } finally {
+      setSubmitting(false);
     }
   };
+
 
   return (
     <ScrollView
@@ -165,7 +194,6 @@ export default function General() {
             <>
               <Icon name="cloud-upload-outline" size={34} color="#64748B" />
               <Text style={styles.uploadText}>Click to upload</Text>
-              <Text style={styles.uploadHint}>PNG, JPG up to 5MB</Text>
             </>
           ) : (
             <>
@@ -181,9 +209,22 @@ export default function General() {
         </TouchableOpacity>
 
         {/* SUBMIT */}
-        <TouchableOpacity style={styles.submitBtn} onPress={submitComplaint}>
-          <Text style={styles.submitText}>Submit Complaint</Text>
+        <TouchableOpacity
+          style={[
+            styles.submitBtn,
+            submitting && { opacity: 0.7 },
+          ]}
+          onPress={submitComplaint}
+          disabled={submitting}
+        >
+          {submitting ? (
+            <ActivityIndicator color="#fff" />
+
+          ) : (
+            <Text style={styles.submitText}>Submit Complaint</Text>
+          )}
         </TouchableOpacity>
+
       </View>
 
       {/* IMAGE PICKER MODAL */}
@@ -243,6 +284,32 @@ export default function General() {
           </View>
         </TouchableOpacity>
       </Modal>
+
+      <Modal
+        transparent
+        visible={successModal}
+        animationType="fade"
+        onRequestClose={() => setSuccessModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.successCard}>
+            <Icon name="checkmark-circle" size={64} color="#16A34A" />
+
+            <Text style={styles.successTitle}>Complaint Submitted</Text>
+            <Text style={styles.successSubtitle}>
+              Your complaint has been registered successfully.
+            </Text>
+
+            <TouchableOpacity
+              style={styles.successBtn}
+              onPress={() => setSuccessModal(false)}
+            >
+              <Text style={styles.successBtnText}>Done</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
     </ScrollView>
   );
 }
@@ -437,5 +504,42 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: "#0F172A",
   },
+
+  successCard: {
+    backgroundColor: "#fff",
+    borderRadius: 18,
+    padding: 24,
+    alignItems: "center",
+    width: "85%",
+  },
+
+  successTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#0F172A",
+    marginTop: 10,
+    marginBottom: 6,
+  },
+
+  successSubtitle: {
+    fontSize: 14,
+    color: "#64748B",
+    textAlign: "center",
+    marginBottom: 20,
+  },
+
+  successBtn: {
+    backgroundColor: "#2563EB",
+    borderRadius: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 32,
+  },
+
+  successBtnText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "600",
+  },
+
 
 });

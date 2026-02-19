@@ -12,29 +12,25 @@ const Stack = createNativeStackNavigator();
 
 export default function LostItemStack() {
   return (
-    <Stack.Navigator>
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen
         name="LostItemHome"
         component={LostItem}
-        options={{ headerTitle: "Lost Items" }}
       />
 
       <Stack.Screen
         name="ReportLost"
         component={ReportLost}
-        options={{ title: "Report Lost Item" }}
       />
 
       <Stack.Screen
         name="ViewLost"
         component={ViewLost}
-        options={{ title: "Lost Item Reports" }}
       />
 
       <Stack.Screen
         name="ViewFound"
         component={ViewFound}
-        options={{ title: "Found Item Reports" }}
       />
     </Stack.Navigator>
   );

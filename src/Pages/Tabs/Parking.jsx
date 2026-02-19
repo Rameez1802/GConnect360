@@ -11,12 +11,30 @@ import {
 } from "react-native";
 import Icon from "react-native-vector-icons/Ionicons";
 import { BASE_URL } from "../../config/api";
+import useTabHeaderTitle from '../../Components/useTabHeaderTitle'
+import { useFocusEffect } from "@react-navigation/native";
+import { useCallback } from "react";
 
-export default function Parking() {
+
+
+export default function Parking({ navigation }) {
   const [vehicleNumber, setVehicleNumber] = useState("");
   const [vehicle, setVehicle] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useTabHeaderTitle(navigation, "Search Vehicle", true);
+
+  useFocusEffect(
+    useCallback(() => {
+      return () => {
+        setVehicle(null);
+        setVehicleNumber("");
+        setError("");
+      };
+    }, [])
+  );
+
 
   const makeCall = (phone) => {
     if (!phone) return;
@@ -33,9 +51,11 @@ export default function Parking() {
 
   const searchVehicle = async () => {
     if (!vehicleNumber.trim()) {
-      alert("Enter vehicle number");
+      setVehicle(null);
+      setError("Enter vehicle number");
       return;
     }
+
 
     try {
       setLoading(true);
@@ -75,7 +95,16 @@ export default function Parking() {
           placeholder="Enter vehicle number"
           placeholderTextColor="#94A3B8"
           value={vehicleNumber}
-          onChangeText={(t) => setVehicleNumber(t.toUpperCase())}
+          onChangeText={(t) => {
+            const value = t.toUpperCase();
+            setVehicleNumber(value);
+
+            if (value.trim() === "") {
+              setVehicle(null);
+              setError("");
+            }
+          }}
+
         />
 
         <TouchableOpacity style={styles.searchBtn} onPress={searchVehicle}>
@@ -132,6 +161,7 @@ const DetailRow = ({ label, value }) => (
     <Text style={styles.rowValue}>{value || "-"}</Text>
   </View>
 );
+
 
 const styles = StyleSheet.create({
   container: {

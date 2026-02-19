@@ -1,5 +1,5 @@
-import React, { useCallback, useState,useContext } from 'react';
-import { View, Text, StyleSheet, ScrollView, Image } from 'react-native';
+import React, { useCallback, useState, useContext } from 'react';
+import { View, Text, StyleSheet, ScrollView, Image, ActivityIndicator } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { UserContext } from '../../context/UserContext';
@@ -10,26 +10,41 @@ export default function Dashboard() {
   const [complaints, setComplaints] = useState([]);
   const [lostItems, setLostItems] = useState([]);
   const { user } = useContext(UserContext);
-  if(!user){
+  const [loading, setLoading] = useState(true);
+
+  if (!user) {
     return null;
   }
 
   useFocusEffect(
     useCallback(() => {
-      fetchComplaints();
-      fetchLostItems();
+      loadDashboard();
     }, [])
   );
 
-  const fetchComplaints = async () => {
-    const res = await fetch(`${BASE_URL}/complaints/user/${user._id}`);
-    setComplaints(await res.json());
-  }; 
 
-  const fetchLostItems = async () => {
-    const res = await fetch(`${BASE_URL}/lost-items`);
-    setLostItems(await res.json());
+  const loadDashboard = async () => {
+    try {
+      setLoading(true);
+
+      const [complaintsRes, lostItemsRes] = await Promise.all([
+        fetch(`${BASE_URL}/complaints/user/${user._id}`),
+        fetch(`${BASE_URL}/lost-items`)
+      ]);
+
+      const complaintsData = await complaintsRes.json();
+      const lostItemsData = await lostItemsRes.json();
+
+      setComplaints(complaintsData);
+      setLostItems(lostItemsData);
+
+    } catch (err) {
+      console.log(err);
+    } finally {
+      setLoading(false);
+    }
   };
+
 
   /* COUNTS */
   const pendingCount = complaints.filter(
@@ -84,16 +99,21 @@ export default function Dashboard() {
   return (
     <ScrollView style={styles.container}>
 
-      {/* ================= PROFILE CARD (UNCHANGED) ================= */}
+      {/* ================= PROFILE CARD ================= */}
       <View style={styles.profileCard}>
-        <View style={styles.avatar}>
-          <Icon name="person-outline" size={40} color="#2563EB" />
+
+        {/* TOP CENTER AVATAR */}
+        <View style={styles.avatarWrapper}>
+          <View style={styles.avatar}>
+            <Icon name="person-outline" size={50} color="#2563EB" />
+          </View>
         </View>
 
+        {/* USER DETAILS */}
         <View style={styles.profileInfo}>
           {[
             ["Name", user.name, "person-outline"],
-            ["Admission Number", user.admissionNo, "school-outline"],
+            ["Admission No.", user.admissionNo, "school-outline"],
             ["Course", user.course, "book-outline"],
             ["Department", user.department, "business-outline"],
             ["Year", user.year, "calendar-outline"],
@@ -108,7 +128,9 @@ export default function Dashboard() {
             </View>
           ))}
         </View>
+
       </View>
+
 
       {/* ================= STATS ================= */}
 
@@ -138,46 +160,74 @@ export default function Dashboard() {
       <View style={styles.activityCard}>
         <Text style={styles.recentTitle}>Recent Activity</Text>
 
-        {recentActivity.map(item => (
-          <View style={styles.activityItem} key={item.id}>
-
-            {/* LEFT IMAGE */}
-            <View style={styles.imageBox}>
-              {item.image ? (
-                <Image source={{ uri: item.image }} style={styles.image} />
-              ) : (
-                <Icon name="image-outline" size={26} color="#94A3B8" />
-              )}
-            </View>
-
-            {/* CONTENT */}
-            <View style={{ flex: 1 }}>
-              <Text style={styles.activityHeading} numberOfLines={1}>
-                {item.title}
-              </Text>
-              <Text style={styles.metaText}>{item.meta1}</Text>
-              <Text style={styles.metaText}>{item.meta2}</Text>
-            </View>
-
-            {/* STATUS */}
-            <View style={[
-              styles.statusPill,
-              item.status === "Resolved" || item.status === "Found"
-                ? styles.resolved
-                : styles.pending
-            ]}>
-              <Text style={[
-                styles.statusText,
-                item.status === "Resolved" || item.status === "Found"
-                  ? styles.resolvedText
-                  : styles.pendingText
-              ]}>
-                {item.status}
-              </Text>
-            </View>
+        {loading ? (
+          <View style={styles.loaderBox}>
+            <ActivityIndicator size="small" color="#2563EB" />
+            <Text style={styles.loadingText}>
+              Loading activity
+            </Text>
           </View>
-        ))}
+        ) : recentActivity.length === 0 ? (
+          <View style={styles.emptyRecent}>
+            <Icon
+              name="time-outline"
+              size={52}
+              color="#CBD5E1"
+            />
+            <Text style={styles.emptyRecentTitle}>
+              No Recent Activity
+            </Text>
+            <Text style={styles.emptyRecentSubtitle}>
+              Complaints and lost items activity will appear here.
+            </Text>
+          </View>
+        ) : (
+          recentActivity.map(item => (
+            <View style={styles.activityItem} key={item.id}>
+              {/* LEFT IMAGE */}
+              <View style={styles.imageBox}>
+                {item.image ? (
+                  <Image source={{ uri: item.image }} style={styles.image} />
+                ) : (
+                  <Icon name="image-outline" size={26} color="#94A3B8" />
+                )}
+              </View>
+
+              {/* CONTENT */}
+              <View style={{ flex: 1 }}>
+                <Text style={styles.activityHeading} numberOfLines={1}>
+                  {item.title}
+                </Text>
+                <Text style={styles.metaText}>{item.meta1}</Text>
+                <Text style={styles.metaText}>{item.meta2}</Text>
+              </View>
+
+              {/* STATUS */}
+              <View
+                style={[
+                  styles.statusPill,
+                  item.status === "Resolved" || item.status === "Found"
+                    ? styles.resolved
+                    : styles.pending,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.statusText,
+                    item.status === "Resolved" || item.status === "Found"
+                      ? styles.resolvedText
+                      : styles.pendingText,
+                  ]}
+                >
+                  {item.status}
+                </Text>
+              </View>
+            </View>
+          ))
+        )}
       </View>
+
+
 
     </ScrollView>
   );
@@ -191,29 +241,29 @@ const styles = StyleSheet.create({
   },
 
   profileCard: {
-    flexDirection: "row",
     backgroundColor: "#FFFFFF",
     borderRadius: 18,
-    paddingHorizontal:10,
-    paddingVertical:10,
-    alignItems:"center",
-    marginBottom: 10,
+    padding: 20,
+    marginBottom: 12,
     borderWidth: 1,
     borderColor: "#E2E8F0",
   },
 
+  avatarWrapper: {
+    alignItems: "center",
+    marginBottom: 20,
+  },
+
   avatar: {
-    width: 70,
-    height: 70,
-    borderRadius: 35,
+    width: 100,
+    height: 100,
+    borderRadius: 50,
     backgroundColor: "#EEF2FF",
     alignItems: "center",
     justifyContent: "center",
-    marginLeft:5,
-    marginRight: 16,
   },
+
   profileInfo: {
-    flex: 1,
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "space-between",
@@ -223,11 +273,10 @@ const styles = StyleSheet.create({
     width: "48%",
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 10,
-    marginTop:10,
+    marginBottom: 14,
     gap: 8,
   },
-  
+
 
   label: {
     fontSize: 12,
@@ -290,7 +339,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
-    
+
   },
 
   activityCard: {
@@ -298,8 +347,8 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 12,
     elevation: 2,
-    gap:10,
-    marginBottom:35
+    gap: 10,
+    marginBottom: 35
   },
 
   activityTitle: {
@@ -307,9 +356,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#0F172A',
     marginBottom: 12,
-    marginTop:10
+    marginTop: 10
   },
-  recentTitle:{
+  recentTitle: {
     fontSize: 18,
     fontWeight: '700',
     color: '#0F172A',
@@ -370,29 +419,62 @@ const styles = StyleSheet.create({
     color: '#22C55E',
   },
   row: {
-  flexDirection: "row",
-  justifyContent: "space-between",
-},
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
 
-fullWidth: {
-  width: "100%",
-},
+  fullWidth: {
+    width: "100%",
+  },
 
-imageBox: {
-  width: 60,
-  height: 60,
-  borderRadius: 14,
-  backgroundColor: "#E5E7EB",
-  justifyContent: "center",
-  alignItems: "center",
-  marginRight: 10,
-  overflow: "hidden",
-},
+  imageBox: {
+    width: 60,
+    height: 60,
+    borderRadius: 14,
+    backgroundColor: "#E5E7EB",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 10,
+    overflow: "hidden",
+  },
 
-image: {
-  width: "100%",
-  height: "100%",
-},
+  image: {
+    width: "100%",
+    height: "100%",
+  },
+
+  emptyRecent: {
+    alignItems: "center",
+    paddingVertical: 30,
+  },
+
+  emptyRecentTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#0F172A",
+    marginTop: 10,
+  },
+
+  emptyRecentSubtitle: {
+    fontSize: 13,
+    color: "#64748B",
+    marginTop: 4,
+    textAlign: "center",
+    paddingHorizontal: 20,
+  },
+
+  loaderBox: {
+    alignItems: "center",
+    paddingVertical: 30,
+  },
+
+  loadingText: {
+    fontSize: 13,
+    color: "#64748B",
+    marginTop: 8,
+  },
+
+
 
 
 });

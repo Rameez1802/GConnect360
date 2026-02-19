@@ -8,16 +8,23 @@ import {
 } from "react-native";
 import Icon from "react-native-vector-icons/Ionicons";
 import { BASE_URL } from "../../config/api";
+import { ActivityIndicator } from "react-native";
+
 
 export default function Login({ navigation }) {
   const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
 
   const checkPhone = async () => {
     if (phone.length !== 10) {
       setError("Enter a valid 10-digit mobile number");
       return;
     }
+
+    setError("");
+    setLoading(true);
 
     try {
       const res = await fetch(`${BASE_URL}/auth/check-phone`, {
@@ -28,14 +35,18 @@ export default function Login({ navigation }) {
 
       if (!res.ok) {
         setError("You are not registered");
+        setLoading(false);
         return;
       }
 
       navigation.navigate("Otp", { phone });
     } catch {
       setError("Server not reachable");
+    } finally {
+      setLoading(false);
     }
   };
+
 
   return (
     <View style={styles.container}>
@@ -64,9 +75,21 @@ export default function Login({ navigation }) {
 
         {error !== "" && <Text style={styles.error}>{error}</Text>}
 
-        <TouchableOpacity style={styles.button} onPress={checkPhone}>
-          <Text style={styles.buttonText}>Continue</Text>
+        <TouchableOpacity
+          style={[
+            styles.button,
+            loading && { opacity: 0.7 }
+          ]}
+          onPress={checkPhone}
+          disabled={loading}
+        >
+          {loading ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.buttonText}>Continue</Text>
+          )}
         </TouchableOpacity>
+
       </View>
     </View>
   );

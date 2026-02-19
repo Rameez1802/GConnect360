@@ -2,7 +2,6 @@ import React, { useContext } from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import AppTabs from "./AppTabs";
-import Notifications from "./src/Pages/Notifications";
 import Login from "./src/Pages/Auth/Login";
 import Otp from "./src/Pages/Auth/Otp";
 

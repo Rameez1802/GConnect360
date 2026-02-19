@@ -1,13 +1,11 @@
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { getFocusedRouteNameFromRoute } from "@react-navigation/native";
-import Icon from "react-native-vector-icons/Ionicons";
-import { View, TouchableOpacity } from "react-native";
 import Dashboard from "./src/Pages/Tabs/Dashboard";
 import ClassroomStack from "./src/Pages/Tabs/ClassroomStack";
 import LostItemStack from "./src/Pages/Tabs/LostItemStack";
 import Settings from "./src/Pages/Tabs/Settings";
 import TabPill from "./TabPill";
-import Notifications from "./src/Pages/Notifications";
+import Parking from "./src/Pages/Tabs/Parking";
 
 
 const Tab = createBottomTabNavigator();
@@ -17,9 +15,10 @@ export default function AppTabs() {
     return (
         <Tab.Navigator
             screenOptions={{
-                headerStyle: { height: 106 },
+                headerStyle: { height: 100},
+                headerTitleAlign:"center",
                 tabBarShowLabel: false,
-                tabBarStyle: { height: 100, paddingTop: 20 },
+                tabBarStyle: { height: 90, paddingTop: 20 },
             }}
         >
             {/* DASHBOARD */}
@@ -48,10 +47,11 @@ export default function AppTabs() {
                     const hideTabBar = routeName !== "ClassroomHome";
 
                     return {
-                        headerShown: false,
+                        headerTitle: "Complaints",
+                        headerLeft: null,
                         tabBarStyle: hideTabBar
                             ? { display: "none" }
-                            : { height: 100, paddingTop: 20 },
+                            : { height: 90, paddingTop: 20 },
 
                         tabBarIcon: ({ focused }) => (
                             <TabPill
@@ -75,10 +75,11 @@ export default function AppTabs() {
                     const hideTabBar = routeName !== "LostItemHome";
 
                     return {
-                        headerShown: false,
+                        headerTitle: "Lost & Found Items",
+                        headerLeft: null,
                         tabBarStyle: hideTabBar
                             ? { display: "none" }
-                            : { height: 100, paddingTop: 20 },
+                            : { height: 90, paddingTop: 20 },
 
                         tabBarIcon: ({ focused }) => (
                             <TabPill
@@ -89,6 +90,21 @@ export default function AppTabs() {
                         ),
                     };
                 }}
+            />
+
+            {/* Parking */}
+            <Tab.Screen
+                name="Search Vehicle"
+                component={Parking}
+                options={() => ({
+                    tabBarIcon: ({ focused }) => (
+                        <TabPill
+                            focused={focused}
+                            icon="car-outline"
+                            label="Parking"
+                        />
+                    ),
+                })}
             />
 
             {/* SETTINGS */}
@@ -105,6 +121,8 @@ export default function AppTabs() {
                     ),
                 })}
             />
+
+
         </Tab.Navigator>
     );
 }

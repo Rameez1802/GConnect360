@@ -8,13 +8,16 @@ import {
     Modal,
     PermissionsAndroid,
     Platform,
+    ActivityIndicator
 } from "react-native";
 import React, { useState } from "react";
 import Icon from "react-native-vector-icons/Ionicons";
 import { launchCamera, launchImageLibrary } from "react-native-image-picker";
 import { BASE_URL } from "../../config/api";
+import useTabHeaderTitle from '../../Components/useTabHeaderTitle'
 
-const ReportLost = () => {
+
+const ReportLost = ({ navigation }) => {
 
     const [image, setImage] = useState(null);
     const [showPicker, setShowPicker] = useState(false);
@@ -24,6 +27,11 @@ const ReportLost = () => {
     const [description, setDescription] = useState("");
     const [contactName, setContactName] = useState("");
     const [contactNumber, setContactNumber] = useState("");
+
+    const [submitting, setSubmitting] = useState(false);
+    const [successModal, setSuccessModal] = useState(false);
+
+    useTabHeaderTitle(navigation, "Report lost item", true);
 
     /* CAMERA PERMISSION */
     const requestCameraPermission = async () => {
@@ -39,36 +47,41 @@ const ReportLost = () => {
     /* CAMERA */
     const openCamera = async () => {
         setShowPicker(false);
-        const ok = await requestCameraPermission();
-        if (!ok) return;
 
-        launchCamera(
-            { mediaType: "photo", quality: 0.5, includeBase64: true },
-            (res) => {
-                if (!res.didCancel && !res.errorCode) {
-                    setImage(res.assets[0]);
+        setTimeout(async () => {
+            const ok = await requestCameraPermission();
+            if (!ok) return;
+
+            launchCamera(
+                { mediaType: "photo", quality: 0.7, includeBase64: true },
+                (res) => {
+                    if (!res.didCancel && !res.errorCode && res.assets?.length > 0) {
+                        setImage(res.assets[0]);
+                    }
                 }
-            }
-        );
+            );
+        }, 400);
     };
 
-    /* GALLERY */
+
     const openGallery = () => {
         setShowPicker(false);
-        launchImageLibrary(
-            { mediaType: "photo", quality: 0.5, includeBase64: true },
-            (res) => {
-                if (!res.didCancel && !res.errorCode) {
-                    setImage(res.assets[0]);
+
+        setTimeout(() => {
+            launchImageLibrary(
+                { mediaType: "photo", quality: 0.5,includeBase64: true },
+                (res) => {
+                    if (!res.didCancel && !res.errorCode && res.assets?.length > 0) {
+                        setImage(res.assets[0]);
+                    }
                 }
-            }
-        );
+            );
+        }, 400);
     };
 
     /* SUBMIT */
     const submitLostItem = async () => {
-        if (!title || !location ||!description|| !contactName || !contactNumber || !image) {
-            alert("Please fill all required fields");
+        if (!title || !location || !description || !contactName || !contactNumber || !image) {
             return;
         }
 
@@ -85,6 +98,8 @@ const ReportLost = () => {
         };
 
         try {
+            setSubmitting(true);
+
             const res = await fetch(`${BASE_URL}/lost-items`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -92,7 +107,7 @@ const ReportLost = () => {
             });
 
             if (res.ok) {
-                alert("Lost item reported");
+                setSuccessModal(true);
 
                 setTitle("");
                 setLocation("");
@@ -103,8 +118,11 @@ const ReportLost = () => {
             }
         } catch (err) {
             console.log(err);
+        } finally {
+            setSubmitting(false);
         }
     };
+
 
     return (
         <View style={styles.container}>
@@ -116,6 +134,7 @@ const ReportLost = () => {
                 <TextInput
                     style={styles.inputBox}
                     placeholder="Enter title"
+                    placeholderTextColor="#94A3B8"
                     value={title}
                     onChangeText={setTitle}
                 />
@@ -124,6 +143,7 @@ const ReportLost = () => {
                 <TextInput
                     style={styles.inputBox}
                     placeholder="Where item was lost"
+                    placeholderTextColor="#94A3B8"
                     value={location}
                     onChangeText={setLocation}
                 />
@@ -136,18 +156,21 @@ const ReportLost = () => {
                     value={description}
                     onChangeText={setDescription}
                     placeholder="Give brief description about the item"
+                    placeholderTextColor="#94A3B8"
                 />
 
                 <Text style={styles.label}>Whom to contact *</Text>
                 <TextInput
                     style={styles.inputBox}
                     placeholder="Name"
+                    placeholderTextColor="#94A3B8"
                     value={contactName}
                     onChangeText={setContactName}
                 />
                 <TextInput
                     style={styles.inputBox}
                     placeholder="Contact no."
+                    placeholderTextColor="#94A3B8"
                     value={contactNumber}
                     onChangeText={setContactNumber}
                 />
@@ -161,7 +184,7 @@ const ReportLost = () => {
                     {!image ? (
                         <>
                             <Icon name="cloud-upload-outline" size={32} color="#64748B" />
-                            <Text style={styles.uploadText}>Click to upload photo</Text>
+                            <Text style={styles.uploadText}>Click to upload</Text>
                         </>
                     ) : (
                         <>
@@ -179,9 +202,21 @@ const ReportLost = () => {
                     )}
                 </TouchableOpacity>
 
-                <TouchableOpacity style={styles.submitBtn} onPress={submitLostItem}>
-                    <Text style={styles.submitText}>Submit Complaint</Text>
+                <TouchableOpacity
+                    style={[
+                        styles.submitBtn,
+                        submitting && { opacity: 0.7 }
+                    ]}
+                    onPress={submitLostItem}
+                    disabled={submitting}
+                >
+                    {submitting ? (
+                        <ActivityIndicator color="#fff" />
+                    ) : (
+                        <Text style={styles.submitText}>Submit Complaint</Text>
+                    )}
                 </TouchableOpacity>
+
             </View>
 
             {/* IMAGE PICKER */}
@@ -202,11 +237,38 @@ const ReportLost = () => {
                             style={[styles.optionBtn, { justifyContent: "center" }]}
                             onPress={() => setShowPicker(false)}
                         >
-                            <Text style={{color:"red"}}>Cancel</Text>
+                            <Text style={{ color: "red" }}>Cancel</Text>
                         </TouchableOpacity>
                     </View>
                 </View>
             </Modal>
+            <Modal
+                transparent
+                visible={successModal}
+                animationType="fade"
+                onRequestClose={() => setSuccessModal(false)}
+            >
+                <View style={styles.modalOverlay}>
+                    <View style={styles.successCard}>
+                        <View style={styles.successIcon}>
+                            <Icon name="checkmark-circle" size={64} color="#16A34A" />
+                        </View>
+
+                        <Text style={styles.successTitle}>Lost Item Reported</Text>
+                        <Text style={styles.successSubtitle}>
+                            Your lost item has been successfully reported.
+                        </Text>
+
+                        <TouchableOpacity
+                            style={styles.successBtn}
+                            onPress={() => setSuccessModal(false)}
+                        >
+                            <Text style={styles.successBtnText}>Done</Text>
+                        </TouchableOpacity>
+                    </View>
+                </View>
+            </Modal>
+
         </View>
     );
 };
@@ -353,6 +415,46 @@ const styles = StyleSheet.create({
     optionText: {
         fontSize: 16,
     },
+
+    successCard: {
+        backgroundColor: "#fff",
+        borderRadius: 18,
+        padding: 24,
+        alignItems: "center",
+        width: "85%",
+    },
+
+    successIcon: {
+        marginBottom: 12,
+    },
+
+    successTitle: {
+        fontSize: 20,
+        fontWeight: "700",
+        color: "#0F172A",
+        marginBottom: 6,
+    },
+
+    successSubtitle: {
+        fontSize: 14,
+        color: "#64748B",
+        textAlign: "center",
+        marginBottom: 20,
+    },
+
+    successBtn: {
+        backgroundColor: "#2563EB",
+        borderRadius: 14,
+        paddingVertical: 12,
+        paddingHorizontal: 32,
+    },
+
+    successBtnText: {
+        color: "#fff",
+        fontSize: 16,
+        fontWeight: "600",
+    },
+
 
 
 

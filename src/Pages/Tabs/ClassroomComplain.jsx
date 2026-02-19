@@ -1,21 +1,28 @@
-import React, { useCallback, useState, useContext } from 'react';
+import React, { useCallback, useState, useContext, useEffect } from 'react';
 import {
     View,
     Text,
     StyleSheet,
     TouchableOpacity,
     ScrollView,
-    Image
+    Image,
+    ActivityIndicator
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { BASE_URL } from "../../config/api";
 import { UserContext } from '../../context/UserContext';
+import useTabHeaderTitle from '../../Components/useTabHeaderTitle'
 
 export default function ClassroomComplain({ navigation }) {
 
     const [complaints, setComplaints] = useState([]);
     const { user } = useContext(UserContext);
+    const [loading, setLoading] = useState(true);
+
+    useTabHeaderTitle(navigation, "Complaints", false);
+
+
 
     /* 🔥 FETCH EVERY TIME SCREEN OPENS */
     useFocusEffect(
@@ -26,11 +33,16 @@ export default function ClassroomComplain({ navigation }) {
 
     const fetchComplaints = async () => {
         try {
+            setLoading(true);
+
             const res = await fetch(`${BASE_URL}/complaints/user/${user._id}`);
             const data = await res.json();
             setComplaints(data);
+
         } catch (err) {
             console.log(err);
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -113,60 +125,92 @@ export default function ClassroomComplain({ navigation }) {
             <View style={styles.activityCard}>
                 <Text style={styles.recentTitle}>Recent Activity</Text>
 
-                {recentComplaints.map(item => (
-                    <View style={styles.activityItem} key={item._id}>
-
-                        {/* 🔹 IMAGE ON LEFT */}
-                        <View style={styles.imageBox}>
-                            {item.image ? (
-                                <Image
-                                    source={{ uri: item.image }}
-                                    style={styles.image}
-                                />
-                            ) : (
-                                <Icon name="image-outline" size={26} color="#94A3B8" />
-                            )}
-                        </View>
-
-                        {/* TEXT */}
-                        <View style={{ flex: 1 }}>
-                            <Text style={styles.activityHeading} numberOfLines={1}>
-                                {item.title}
-                            </Text>
-
-                            <View style={styles.activityMeta}>
-                                <Text style={styles.metaText}>Location - {item.location}</Text>
-                                <Text style={styles.metaText}>Room no. - {item.roomNo}</Text>
+                {loading ? (
+                    <View style={styles.loaderRecent}>
+                        <ActivityIndicator size="small" color="#2563EB" />
+                        <Text style={styles.loadingText}>
+                            Loading recent activity
+                        </Text>
+                    </View>
+                ) : recentComplaints.length === 0 ? (
+                    <View style={styles.emptyRecent}>
+                        <Icon
+                            name="time-outline"
+                            size={48}
+                            color="#CBD5E1"
+                        />
+                        <Text style={styles.emptyRecentTitle}>
+                            No Recent Activity
+                        </Text>
+                        <Text style={styles.emptyRecentSubtitle}>
+                            Your recent complaints will appear here.
+                        </Text>
+                    </View>
+                ) : (
+                    recentComplaints.map(item => (
+                        <View style={styles.activityItem} key={item._id}>
+                            {/* IMAGE */}
+                            <View style={styles.imageBox}>
+                                {item.image ? (
+                                    <Image
+                                        source={{ uri: item.image }}
+                                        style={styles.image}
+                                    />
+                                ) : (
+                                    <Icon
+                                        name="image-outline"
+                                        size={26}
+                                        color="#94A3B8"
+                                    />
+                                )}
                             </View>
-                        </View>
 
-                        {/* STATUS */}
-                        <View
-                            style={[
-                                styles.statusPill,
-                                item.status === "Pending"
-                                    ? styles.pending
-                                    : item.status === "In Progress"
-                                        ? styles.progress
-                                        : styles.resolved
-                            ]}
-                        >
-                            <Text
+                            {/* TEXT */}
+                            <View style={{ flex: 1 }}>
+                                <Text style={styles.activityHeading} numberOfLines={1}>
+                                    {item.title}
+                                </Text>
+
+                                <View>
+                                    <Text style={styles.metaText}>
+                                        Location - {item.location}
+                                    </Text>
+                                    <Text style={styles.metaText}>
+                                        Room no. - {item.roomNo}
+                                    </Text>
+                                </View>
+                            </View>
+
+                            {/* STATUS */}
+                            <View
                                 style={[
-                                    styles.statusText,
+                                    styles.statusPill,
                                     item.status === "Pending"
-                                        ? styles.pendingText
+                                        ? styles.pending
                                         : item.status === "In Progress"
-                                            ? styles.progressText
-                                            : styles.resolvedText
+                                            ? styles.progress
+                                            : styles.resolved
                                 ]}
                             >
-                                {item.status}
-                            </Text>
+                                <Text
+                                    style={[
+                                        styles.statusText,
+                                        item.status === "Pending"
+                                            ? styles.pendingText
+                                            : item.status === "In Progress"
+                                                ? styles.progressText
+                                                : styles.resolvedText
+                                    ]}
+                                >
+                                    {item.status}
+                                </Text>
+                            </View>
                         </View>
-                    </View>
-                ))}
+                    ))
+                )}
             </View>
+
+
 
         </ScrollView>
     );
@@ -351,6 +395,35 @@ const styles = StyleSheet.create({
         color: '#22C55E',
     },
 
+    emptyRecent: {
+        alignItems: "center",
+        paddingVertical: 30,
+    },
 
+    emptyRecentTitle: {
+        fontSize: 16,
+        fontWeight: "700",
+        color: "#0F172A",
+        marginTop: 10,
+    },
+
+    emptyRecentSubtitle: {
+        fontSize: 13,
+        color: "#64748B",
+        marginTop: 4,
+        textAlign: "center",
+        paddingHorizontal: 20,
+    },
+
+    loaderRecent: {
+        alignItems: "center",
+        paddingVertical: 30,
+    },
+
+    loadingText: {
+        fontSize: 13,
+        color: "#64748B",
+        marginTop: 8,
+    },
 
 });

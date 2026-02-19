@@ -7,10 +7,13 @@ import {
     Image,
     TouchableOpacity,
     Modal,
+    ActivityIndicator
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import Icon from "react-native-vector-icons/Ionicons";
 import { BASE_URL } from "../../config/api";
+import useTabHeaderTitle from '../../Components/useTabHeaderTitle'
+
 
 /* 🔹 CARD */
 const ItemCard = ({ item, onPress }) => (
@@ -60,9 +63,13 @@ const Meta = ({ icon, text }) => (
     </View>
 );
 
-export default function ViewLost() {
+export default function ViewLost({ navigation }) {
     const [items, setItems] = useState([]);
     const [selectedItem, setSelectedItem] = useState(null);
+    const [loading, setLoading] = useState(true);
+
+
+    useTabHeaderTitle(navigation, "Items Lost", true);
 
     useFocusEffect(
         useCallback(() => {
@@ -71,26 +78,65 @@ export default function ViewLost() {
     );
 
     const fetchLostItems = async () => {
-        try {
-            const res = await fetch(`${BASE_URL}/lost-items/lost`);
-            const data = await res.json();
-            setItems(data);
-        } catch (err) {
-            console.log(err);
-        }
-    };
+    try {
+        setLoading(true);
+
+        const res = await fetch(`${BASE_URL}/lost-items/lost`);
+        const data = await res.json();
+        setItems(data);
+
+    } catch (err) {
+        console.log(err);
+    } finally {
+        setLoading(false);
+    }
+};
+
 
     return (
         <>
-            <ScrollView style={styles.container}>
-                {items.map((item) => (
-                    <ItemCard
-                        key={item._id}
-                        item={item}
-                        onPress={setSelectedItem}
-                    />
-                ))}
-            </ScrollView>
+            <ScrollView
+    style={styles.container}
+    showsVerticalScrollIndicator={false}
+    contentContainerStyle={
+        loading
+            ? styles.loaderContainer
+            : items.length === 0 && styles.emptyContainer
+    }
+>
+    {loading ? (
+        <View style={styles.loaderBox}>
+            <ActivityIndicator size="large" color="#2563EB" />
+            <Text style={styles.loadingText}>
+                Loading lost items...
+            </Text>
+        </View>
+    ) : items.length === 0 ? (
+        <View style={styles.emptyState}>
+            <Icon
+                name="search-outline"
+                size={56}
+                color="#CBD5E1"
+            />
+            <Text style={styles.emptyTitle}>
+                No Lost Items
+            </Text>
+            <Text style={styles.emptySubtitle}>
+                Lost item reports will appear here once submitted.
+            </Text>
+        </View>
+    ) : (
+        items.map((item) => (
+            <ItemCard
+                key={item._id}
+                item={item}
+                onPress={setSelectedItem}
+            />
+        ))
+    )}
+</ScrollView>
+
+
 
             {/* 🔹 MODAL */}
             <Modal
@@ -214,6 +260,7 @@ const styles = StyleSheet.create({
         fontSize: 14,
         color: "#64748B",
         marginVertical: 4,
+        
     },
 
     meta: {
@@ -281,7 +328,7 @@ const styles = StyleSheet.create({
         position: "absolute",
         top: 10,
         right: 10,
-        backgroundColor: "#00000080",
+        backgroundColor: "#DC2626",
         borderRadius: 20,
         padding: 6,
     },
@@ -299,32 +346,74 @@ const styles = StyleSheet.create({
     modalText: {
         fontSize: 14,
         color: "#475569",
-        marginBottom: 4,
+        marginBottom: 5,
     },
 
     modalDesc: {
         fontSize: 14,
         color: "#0F172A",
         marginVertical: 10,
+        marginTop:0
     },
 
     divider: {
-  height: 1,
-  backgroundColor: "#E5E7EB",
-  marginVertical: 12,
+        height: 1,
+        backgroundColor: "#E5E7EB",
+        marginVertical: 12,
+    },
+
+    contactTitle: {
+        fontSize: 16,
+        fontWeight: "700",
+        marginBottom: 6,
+        color: "#0F172A",
+    },
+
+    contactText: {
+        fontSize: 14,
+        color: "#334155",
+        marginBottom: 4,
+    },
+
+    emptyContainer: {
+        flexGrow: 1,
+        justifyContent: "center",
+    },
+
+    emptyState: {
+        alignItems: "center",
+        marginTop: -40,
+    },
+
+    emptyTitle: {
+        fontSize: 18,
+        fontWeight: "700",
+        color: "#0F172A",
+        marginTop: 12,
+    },
+
+    emptySubtitle: {
+        fontSize: 14,
+        color: "#64748B",
+        marginTop: 6,
+        textAlign: "center",
+        paddingHorizontal: 30,
+    },
+    loaderContainer: {
+    flexGrow: 1,
+    justifyContent: "center",
 },
 
-contactTitle: {
-  fontSize: 16,
-  fontWeight: "700",
-  marginBottom: 6,
-  color: "#0F172A",
+loaderBox: {
+    alignItems: "center",
 },
 
-contactText: {
-  fontSize: 14,
-  color: "#334155",
-  marginBottom: 4,
+loadingText: {
+    fontSize: 14,
+    color: "#64748B",
+    marginTop: 10,
 },
+
+
 
 });

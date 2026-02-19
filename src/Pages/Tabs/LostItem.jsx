@@ -6,14 +6,21 @@ import {
   ScrollView,
   TouchableOpacity,
   Image,
+  ActivityIndicator
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import Icon from "react-native-vector-icons/Ionicons";
 import { BASE_URL } from "../../config/api";
+import useTabHeaderTitle from '../../Components/useTabHeaderTitle'
+
 
 export default function LostItems({ navigation }) {
 
   const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+
+  useTabHeaderTitle(navigation, "Lost & Found Items",false);
 
   /* 🔥 FETCH EVERY TIME SCREEN OPENS */
   useFocusEffect(
@@ -23,14 +30,21 @@ export default function LostItems({ navigation }) {
   );
 
   const fetchLostItems = async () => {
-    try {
-      const res = await fetch(`${BASE_URL}/lost-items`);
-      const data = await res.json();
-      setItems(data);
-    } catch (err) {
-      console.log(err);
-    }
-  };
+  try {
+    setLoading(true);
+
+    const res = await fetch(`${BASE_URL}/lost-items`);
+    const data = await res.json();
+    setItems(data);
+
+  } catch (err) {
+    console.log(err);
+  } finally {
+    setLoading(false);
+  }
+};
+
+
 
   /* COUNTS */
   const totalCount = items.length;
@@ -41,6 +55,7 @@ export default function LostItems({ navigation }) {
   const recentReports = items.slice(0, 2);
 
   return (
+    
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
 
       {/* STATS */}
@@ -76,19 +91,45 @@ export default function LostItems({ navigation }) {
       </View>
 
       {/* RECENT */}
-      <Text style={styles.recentTitle}>Recent Reports</Text>
+      
+<Text style={styles.recentTitle}>Recent Reports</Text>
 
-      {recentReports.map(item => (
-        <ItemCard
-          key={item._id}
-          title={item.title}
-          desc={item.description}
-          location={item.location}
-          date={new Date(item.createdAt).toDateString()}
-          status={item.status}
-          image={item.image}
-        />
-      ))}
+{loading ? (
+  <View style={styles.recentLoader}>
+    <ActivityIndicator size="small" color="#2563EB" />
+    <Text style={styles.loadingText}>
+      Loading recent reports...
+    </Text>
+  </View>
+) : recentReports.length === 0 ? (
+  <View style={styles.emptyRecent}>
+    <Icon
+      name="cube-outline"
+      size={52}
+      color="#CBD5E1"
+    />
+    <Text style={styles.emptyRecentTitle}>
+      No Recent Reports
+    </Text>
+    <Text style={styles.emptyRecentSubtitle}>
+      Lost and found reports will appear here.
+    </Text>
+  </View>
+) : (
+  recentReports.map(item => (
+    <ItemCard
+      key={item._id}
+      title={item.title}
+      desc={item.description}
+      location={item.location}
+      date={new Date(item.createdAt).toDateString()}
+      status={item.status}
+      image={item.image}
+    />
+  ))
+)}
+
+
 
     </ScrollView>
   );
@@ -337,4 +378,36 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: "#64748B",
   },
+
+  emptyRecent: {
+  alignItems: "center",
+  paddingVertical: 30,
+},
+
+emptyRecentTitle: {
+  fontSize: 16,
+  fontWeight: "700",
+  color: "#0F172A",
+  marginTop: 10,
+},
+
+emptyRecentSubtitle: {
+  fontSize: 13,
+  color: "#64748B",
+  marginTop: 4,
+  textAlign: "center",
+  paddingHorizontal: 20,
+},
+recentLoader: {
+  alignItems: "center",
+  paddingVertical: 25,
+},
+
+loadingText: {
+  fontSize: 13,
+  color: "#64748B",
+  marginTop: 8,
+},
+
+
 });

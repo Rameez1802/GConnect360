@@ -14,6 +14,9 @@ import { launchCamera, launchImageLibrary } from "react-native-image-picker";
 import { BASE_URL } from "../../config/api";
 import { useContext } from "react";
 import { UserContext } from "../../context/UserContext";
+import useTabHeaderTitle from '../../Components/useTabHeaderTitle'
+import { ActivityIndicator } from "react-native";
+
 
 const foodCategories = [
   "Food Quality",
@@ -25,7 +28,7 @@ const foodCategories = [
   "Others",
 ];
 
-export default function Canteen() {
+export default function Canteen({ navigation }) {
   const [category, setCategory] = useState("Select category");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -36,71 +39,92 @@ export default function Canteen() {
 
   const { user } = useContext(UserContext);
 
+  const [submitting, setSubmitting] = useState(false);
+  const [successModal, setSuccessModal] = useState(false);
+
+
+  useTabHeaderTitle(navigation, "University Mess Complaints", true);
+
   /* 📸 IMAGE PICKERS */
-  const openCamera = () => {
+  const openCamera = async () => {
     setShowPicker(false);
-    launchCamera({ mediaType: "photo", quality: 0.7 }, (res) => {
-      if (!res.didCancel && !res.errorCode) {
-        setImage(res.assets[0]);
-      }
-    });
+
+    setTimeout(async () => {
+      const ok = await requestCameraPermission();
+      if (!ok) return;
+
+      launchCamera(
+        { mediaType: "photo", quality: 0.7, includeBase64: true },
+        (res) => {
+          if (!res.didCancel && !res.errorCode && res.assets?.length > 0) {
+            setImage(res.assets[0]);
+          }
+        }
+      );
+    }, 400);
   };
+
 
   const openGallery = () => {
     setShowPicker(false);
-    launchImageLibrary({ mediaType: "photo", quality: 0.7 }, (res) => {
-      if (!res.didCancel && !res.errorCode) {
-        setImage(res.assets[0]);
-      }
-    });
+
+    setTimeout(() => {
+      launchImageLibrary(
+        { mediaType: "photo", quality: 0.7, includeBase64: true },
+        (res) => {
+          if (!res.didCancel && !res.errorCode && res.assets?.length > 0) {
+            setImage(res.assets[0]);
+          }
+        }
+      );
+    }, 400);
   };
 
   /* 🚀 SUBMIT COMPLAINT */
   const submitComplaint = async () => {
-    if (
-      category === "Select category" ||
-      !title.trim()
-    ) {
-      alert("Please fill all required fields");
+    if (category === "Select category" || !title.trim()) {
       return;
     }
 
     const payload = {
       title,
       category,
-      location: "Galgotias University Mess", // ✅ FIXED LOCATION
+      location: "Galgotias University Mess",
       roomNo: "N/A",
       description,
-      image: image?.uri || "",              // ✅ SAME AS CLASSROOM
+      image: image?.base64
+        ? `data:image/jpeg;base64,${image.base64}`
+        : "",
+
       status: "Pending",
       user: user._id,
     };
 
     try {
+      setSubmitting(true);
+
       const res = await fetch(`${BASE_URL}/complaints`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
 
       if (res.ok) {
-        alert("Complaint submitted successfully");
+        setSuccessModal(true);
 
         // RESET FORM
         setCategory("Select category");
         setTitle("");
         setDescription("");
         setImage(null);
-      } else {
-        alert("Failed to submit complaint");
       }
     } catch (err) {
       console.log(err);
-      alert("Server not reachable");
+    } finally {
+      setSubmitting(false);
     }
   };
+
 
   return (
     <ScrollView
@@ -124,7 +148,12 @@ export default function Canteen() {
           style={styles.inputBox}
           onPress={() => setShowCategoryMenu(true)}
         >
-          <Text style={category === "Select category" ? styles.placeholder : styles.text}>
+          <Text
+            style={{
+              color:
+                category === "Select category" ? "#94A3B8" : "#0F172A",
+            }}
+          >
             {category}
           </Text>
           <Icon name="chevron-down" />
@@ -154,6 +183,7 @@ export default function Canteen() {
         <TextInput
           style={styles.inputBox}
           placeholder="Brief description of the issue"
+          placeholderTextColor="#94A3B8"
           value={title}
           onChangeText={setTitle}
         />
@@ -162,8 +192,10 @@ export default function Canteen() {
         <Text style={styles.label}>Description *</Text>
         <TextInput
           style={styles.textArea}
+          textAlignVertical="top"
           multiline
           placeholder="Provide detailed information about the issue..."
+          placeholderTextColor="#94A3B8"
           value={description}
           onChangeText={setDescription}
         />
@@ -194,9 +226,21 @@ export default function Canteen() {
         </TouchableOpacity>
 
         {/* SUBMIT */}
-        <TouchableOpacity style={styles.submitBtn} onPress={submitComplaint}>
-          <Text style={styles.submitText}>Submit Complaint</Text>
+        <TouchableOpacity
+          style={[
+            styles.submitBtn,
+            submitting && { opacity: 0.7 },
+          ]}
+          onPress={submitComplaint}
+          disabled={submitting}
+        >
+          {submitting ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.submitText}>Submit Complaint</Text>
+          )}
         </TouchableOpacity>
+
       </View>
 
       {/* IMAGE PICKER MODAL */}
@@ -222,6 +266,31 @@ export default function Canteen() {
           </View>
         </View>
       </Modal>
+      <Modal
+        transparent
+        visible={successModal}
+        animationType="fade"
+        onRequestClose={() => setSuccessModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.successCard}>
+            <Icon name="checkmark-circle" size={64} color="#16A34A" />
+
+            <Text style={styles.successTitle}>Complaint Submitted</Text>
+            <Text style={styles.successSubtitle}>
+              Your mess complaint has been registered successfully.
+            </Text>
+
+            <TouchableOpacity
+              style={styles.successBtn}
+              onPress={() => setSuccessModal(false)}
+            >
+              <Text style={styles.successBtnText}>Done</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
     </ScrollView>
   );
 }
@@ -273,13 +342,12 @@ const styles = StyleSheet.create({
 
   inputBox: {
     borderWidth: 1,
-    borderColor: "#CBD5E1",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 14,
+    borderColor: "#c9cfd7ff",
+    backgroundColor: "#F8FAFC",
+    borderRadius: 12,
     padding: 14,
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
     marginBottom: 16,
   },
 
@@ -291,10 +359,10 @@ const styles = StyleSheet.create({
   textArea: {
     borderWidth: 1,
     borderColor: "#CBD5E1",
+    backgroundColor: "#F8FAFC",
     borderRadius: 14,
     padding: 14,
     height: 120,
-    textAlignVertical: "top",
     fontSize: 14,
     color: "#0F172A",
     marginBottom: 16,
@@ -416,5 +484,41 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: "#0F172A",
   },
+  successCard: {
+    backgroundColor: "#fff",
+    borderRadius: 18,
+    padding: 24,
+    alignItems: "center",
+    width: "85%",
+  },
+
+  successTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#0F172A",
+    marginTop: 10,
+    marginBottom: 6,
+  },
+
+  successSubtitle: {
+    fontSize: 14,
+    color: "#64748B",
+    textAlign: "center",
+    marginBottom: 20,
+  },
+
+  successBtn: {
+    backgroundColor: "#2563EB",
+    borderRadius: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 32,
+  },
+
+  successBtnText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "600",
+  },
+
 });
 

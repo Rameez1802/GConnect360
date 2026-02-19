@@ -17,6 +17,9 @@ import { launchCamera, launchImageLibrary } from "react-native-image-picker";
 import { BASE_URL } from "../../config/api";
 import { useContext } from "react";
 import { UserContext } from "../../context/UserContext";
+import useTabHeaderTitle from '../../Components/useTabHeaderTitle'
+import { ActivityIndicator } from "react-native";
+
 
 const categories = [
   "Cleaning",
@@ -48,15 +51,11 @@ export default function Classroom({ navigation }) {
 
   const { user } = useContext(UserContext);
 
-  /* 🔹 UPDATE HEADER TITLE WHEN CATEGORY CHANGES */
-  useEffect(() => {
-    navigation.setOptions({
-      title:
-        category === "Select category"
-          ? "Classroom Complaint"
-          : `${category} Complaint`,
-    });
-  }, [category]);
+  const [submitting, setSubmitting] = useState(false);
+  const [successModal, setSuccessModal] = useState(false);
+
+
+  useTabHeaderTitle(navigation, "Classroom Complaints", true);
 
   /* CAMERA PERMISSION */
   const requestCameraPermission = async () => {
@@ -71,24 +70,38 @@ export default function Classroom({ navigation }) {
 
   const openCamera = async () => {
     setShowPicker(false);
-    const ok = await requestCameraPermission();
-    if (!ok) return;
 
-    launchCamera({ mediaType: "photo", quality: 0.7 }, (res) => {
-      if (!res.didCancel && !res.errorCode) {
-        setImage(res.assets[0]);
-      }
-    });
+    setTimeout(async () => {
+      const ok = await requestCameraPermission();
+      if (!ok) return;
+
+      launchCamera(
+        { mediaType: "photo", quality: 0.7, includeBase64: true },
+        (res) => {
+          if (!res.didCancel && !res.errorCode && res.assets?.length > 0) {
+            setImage(res.assets[0]);
+          }
+        }
+      );
+    }, 400);
   };
+
 
   const openGallery = () => {
     setShowPicker(false);
-    launchImageLibrary({ mediaType: "photo", quality: 0.7 }, (res) => {
-      if (!res.didCancel && !res.errorCode) {
-        setImage(res.assets[0]);
-      }
-    });
+
+    setTimeout(() => {
+      launchImageLibrary(
+        { mediaType: "photo", quality: 0.7, includeBase64: true },
+        (res) => {
+          if (!res.didCancel && !res.errorCode && res.assets?.length > 0) {
+            setImage(res.assets[0]);
+          }
+        }
+      );
+    }, 400);
   };
+
 
   /* 🔹 SUBMIT COMPLAINT */
   const submitComplaint = async () => {
@@ -108,12 +121,17 @@ export default function Classroom({ navigation }) {
       location,
       roomNo,
       description,
-      image: image?.uri || "",
+      image: image?.base64
+        ? `data:image/jpeg;base64,${image.base64}`
+        : "",
+
       status: "Pending",
       user: user._id,
     };
 
     try {
+      setSubmitting(true);
+
       const res = await fetch(`${BASE_URL}/complaints`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -121,9 +139,9 @@ export default function Classroom({ navigation }) {
       });
 
       if (res.ok) {
-        Alert.alert("Success", "Complaint submitted successfully");
+        setSuccessModal(true);
 
-        // Clear form
+        // reset form
         setTitle("");
         setCategory("Select category");
         setLocation("Select location");
@@ -134,10 +152,12 @@ export default function Classroom({ navigation }) {
         Alert.alert("Error", "Failed to submit complaint");
       }
     } catch (err) {
-      console.log(err);
       Alert.alert("Error", "Server error");
+    } finally {
+      setSubmitting(false);
     }
   };
+
 
   return (
     <ScrollView
@@ -191,6 +211,7 @@ export default function Classroom({ navigation }) {
           value={title}
           onChangeText={setTitle}
           placeholder="Enter title"
+          placeholderTextColor="#94A3B8"
         />
 
         {/* LOCATION */}
@@ -201,7 +222,7 @@ export default function Classroom({ navigation }) {
         >
           <Text
             style={{
-              color: location === "Select Location" ? "#94A3B8" : "#0F172A",
+              color: location === "Select location" ? "#94A3B8" : "#0F172A",
             }}
           >
             {location}
@@ -235,6 +256,7 @@ export default function Classroom({ navigation }) {
           value={roomNo}
           onChangeText={setRoomNo}
           placeholder="Enter Room no."
+          placeholderTextColor="#94A3B8"
         />
 
         {/* DESCRIPTION */}
@@ -246,6 +268,7 @@ export default function Classroom({ navigation }) {
           value={description}
           onChangeText={setDescription}
           placeholder="Briefly describe the issue"
+          placeholderTextColor="#94A3B8"
         />
 
         {/* IMAGE */}
@@ -273,9 +296,21 @@ export default function Classroom({ navigation }) {
         </TouchableOpacity>
 
         {/* SUBMIT */}
-        <TouchableOpacity style={styles.submitBtn} onPress={submitComplaint}>
-          <Text style={styles.submitText}>Submit Complaint</Text>
+        <TouchableOpacity
+          style={[
+            styles.submitBtn,
+            submitting && { opacity: 0.7 },
+          ]}
+          onPress={submitComplaint}
+          disabled={submitting}
+        >
+          {submitting ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.submitText}>Submit Complaint</Text>
+          )}
         </TouchableOpacity>
+
       </View>
 
       {/* IMAGE PICKER MODAL */}
@@ -301,6 +336,33 @@ export default function Classroom({ navigation }) {
           </View>
         </View>
       </Modal>
+      <Modal
+        transparent
+        visible={successModal}
+        animationType="fade"
+        onRequestClose={() => setSuccessModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.successCard}>
+            <View style={styles.successIcon}>
+              <Icon name="checkmark-circle" size={64} color="#16A34A" />
+            </View>
+
+            <Text style={styles.successTitle}>Complaint Submitted</Text>
+            <Text style={styles.successSubtitle}>
+              Your complaint has been registered successfully.
+            </Text>
+
+            <TouchableOpacity
+              style={styles.successBtn}
+              onPress={() => setSuccessModal(false)}
+            >
+              <Text style={styles.successBtnText}>Done</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
     </ScrollView>
   );
 }
@@ -308,169 +370,208 @@ export default function Classroom({ navigation }) {
 
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: "#F8FAFC",
-        padding: 16,
-        // justifyContent: "center"
+  container: {
+    flex: 1,
+    backgroundColor: "#F8FAFC",
+    padding: 16,
+    // justifyContent: "center"
 
-    },
-    backRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        marginBottom: 12,
-        gap: 6,
-    },
-    backText: {
-        fontSize: 15,
-        fontWeight: "500",
-    },
-    card: {
-        backgroundColor: "#fff",
-        borderRadius: 16,
-        padding: 16,
-        borderWidth: 1,
-        borderColor: "#E2E8F0",
-    },
-    title: {
-        fontSize: 22,
-        fontWeight: "700",
-        marginBottom: 16,
-    },
-    label: {
-        fontSize: 14,
-        fontWeight: "600",
-        marginBottom: 6,
-    },
-    inputBox: {
-        borderWidth: 1,
-        borderColor: "#c9cfd7ff",
-        backgroundColor: "#F8FAFC",
-        borderRadius: 12,
-        padding: 14,
-        flexDirection: "row",
-        justifyContent: "space-between",
-        marginBottom: 16,
-    },
-    textArea: {
-        borderWidth: 1,
-        borderColor: "#CBD5E1",
-        backgroundColor: "#F8FAFC",
-        borderRadius: 14,
-        padding: 14,
-        height: 120,
-        fontSize: 14,
-        color: "#0F172A",
-        marginBottom: 16,
-    },
+  },
+  backRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 12,
+    gap: 6,
+  },
+  backText: {
+    fontSize: 15,
+    fontWeight: "500",
+  },
+  card: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: "700",
+    marginBottom: 16,
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: "600",
+    marginBottom: 6,
+  },
+  inputBox: {
+    borderWidth: 1,
+    borderColor: "#c9cfd7ff",
+    backgroundColor: "#F8FAFC",
+    borderRadius: 12,
+    padding: 14,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 16,
+  },
+  textArea: {
+    borderWidth: 1,
+    borderColor: "#CBD5E1",
+    backgroundColor: "#F8FAFC",
+    borderRadius: 14,
+    padding: 14,
+    height: 120,
+    fontSize: 14,
+    color: "#0F172A",
+    marginBottom: 16,
+  },
 
-    uploadBox: {
-        borderWidth: 2,
-        borderStyle: "dashed",
-        borderColor: "#CBD5E1",
-        borderRadius: 14,
-        height: 180,              // ✅ fixed height
-        alignItems: "center",
-        justifyContent: "center",
-        marginBottom: 24,
-        backgroundColor: "#F8FAFC",
-        overflow: "hidden",       // ✅ prevents shrink
-    },
+  uploadBox: {
+    borderWidth: 2,
+    borderStyle: "dashed",
+    borderColor: "#CBD5E1",
+    borderRadius: 14,
+    height: 180,              // ✅ fixed height
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 24,
+    backgroundColor: "#F8FAFC",
+    overflow: "hidden",       // ✅ prevents shrink
+  },
 
-    uploadText: {
-        fontSize: 14,
-        color: "#64748B",
-        marginTop: 10,
-        fontWeight: "500",
-    },
+  uploadText: {
+    fontSize: 14,
+    color: "#64748B",
+    marginTop: 10,
+    fontWeight: "500",
+  },
 
-    submitBtn: {
-        backgroundColor: "#2563EB",
-        paddingVertical: 14,
-        borderRadius: 14,
-        alignItems: "center",
-    },
+  submitBtn: {
+    backgroundColor: "#2563EB",
+    paddingVertical: 14,
+    borderRadius: 14,
+    alignItems: "center",
+  },
 
-    submitText: {
-        color: "#FFFFFF",
-        fontSize: 16,
-        fontWeight: "600",
-    },
+  submitText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "600",
+  },
 
 
-    dropdownOverlay: {
-        position: "absolute",
-        top: 0,
-        bottom: 0,
-        left: 0,
-        right: 0,
-        backgroundColor: "rgba(0,0,0,0.2)",
-        justifyContent: "center",
-        alignItems: "center",
-        zIndex: 10,
-    },
+  dropdownOverlay: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: "rgba(0,0,0,0.2)",
+    justifyContent: "center",
+    alignItems: "center",
+    zIndex: 10,
+  },
 
-    dropdown: {
-        width: "80%",
-        backgroundColor: "#FFFFFF",
-        borderRadius: 14,
-        paddingVertical: 8,
-    },
+  dropdown: {
+    width: "80%",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 14,
+    paddingVertical: 8,
+  },
 
-    dropdownItem: {
-        paddingVertical: 14,
-        paddingHorizontal: 16,
-    },
+  dropdownItem: {
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+  },
 
-    dropdownText: {
-        fontSize: 16,
-        color: "#0F172A",
-    },
+  dropdownText: {
+    fontSize: 16,
+    color: "#0F172A",
+  },
 
-    previewImage: {
-        position: "absolute",
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-    },
+  previewImage: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
 
-    removeBtn: {
-        position: "absolute",
-        top: 8,
-        right: 8,
-        backgroundColor: "#DC2626",
-        width: 26,
-        height: 26,
-        borderRadius: 13,
-        alignItems: "center",
-        justifyContent: "center",
-    },
+  removeBtn: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+    backgroundColor: "#DC2626",
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 
-    modalOverlay: {
-        flex: 1,
-        backgroundColor: "rgba(0,0,0,0.5)",
-        justifyContent: "center",
-        alignItems: "center",
-    },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
 
-    modalBox: {
-        backgroundColor: "#fff",
-        width: "80%",
-        borderRadius: 12,
-        padding: 16,
-    },
+  modalBox: {
+    backgroundColor: "#fff",
+    width: "80%",
+    borderRadius: 12,
+    padding: 16,
+  },
 
-    optionBtn: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 10,
-        paddingVertical: 12,
-    },
+  optionBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 12,
+  },
 
-    optionText: {
-        fontSize: 16,
-    },
+  optionText: {
+    fontSize: 16,
+  },
+
+  successCard: {
+    backgroundColor: "#fff",
+    borderRadius: 18,
+    padding: 24,
+    alignItems: "center",
+    width: "85%",
+  },
+
+  successIcon: {
+    marginBottom: 12,
+  },
+
+  successTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#0F172A",
+    marginBottom: 6,
+  },
+
+  successSubtitle: {
+    fontSize: 14,
+    color: "#64748B",
+    textAlign: "center",
+    marginBottom: 20,
+  },
+
+  successBtn: {
+    backgroundColor: "#2563EB",
+    borderRadius: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 32,
+  },
+
+  successBtnText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "600",
+  },
 
 
 });

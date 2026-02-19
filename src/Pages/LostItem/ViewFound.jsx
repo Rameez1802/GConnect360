@@ -7,10 +7,13 @@ import {
   Image,
   Modal,
   TouchableOpacity,
+  ActivityIndicator
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from "react-native-vector-icons/Ionicons";
 import { BASE_URL } from "../../config/api";
+import useTabHeaderTitle from '../../Components/useTabHeaderTitle'
+
 
 /* 🔹 ITEM CARD */
 const ItemCard = ({ item, onPress }) => (
@@ -61,10 +64,14 @@ const Meta = ({ icon, text }) => (
   </View>
 );
 
-export default function ViewFound() {
+export default function ViewFound({ navigation }) {
 
   const [items, setItems] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+
+  useTabHeaderTitle(navigation, "Items Founded", true);
 
   useFocusEffect(
     useCallback(() => {
@@ -74,78 +81,129 @@ export default function ViewFound() {
 
   const fetchFoundItems = async () => {
     try {
+      setLoading(true);
+
       const res = await fetch(`${BASE_URL}/lost-items/found`);
       const data = await res.json();
       setItems(data);
+
     } catch (err) {
       console.log(err);
+    } finally {
+      setLoading(false);
     }
   };
 
+
   return (
     <>
-      <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-        {items.map(item => (
-          <ItemCard
-            key={item._id}
-            item={item}
-            onPress={setSelectedItem}
-          />
-        ))}
+      <ScrollView
+        style={styles.container}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={
+          loading
+            ? styles.loaderContainer
+            : items.length === 0 && styles.emptyContainer
+        }
+      >
+        {loading ? (
+          <View style={styles.loaderBox}>
+            <ActivityIndicator size="large" color="#2563EB" />
+            <Text style={styles.loadingText}>
+              Loading found items...
+            </Text>
+          </View>
+        ) : items.length === 0 ? (
+          <View style={styles.emptyState}>
+            <Icon
+              name="checkmark-done-outline"
+              size={56}
+              color="#CBD5E1"
+            />
+            <Text style={styles.emptyTitle}>
+              No Found Items
+            </Text>
+            <Text style={styles.emptySubtitle}>
+              Found item reports will appear here once available.
+            </Text>
+          </View>
+        ) : (
+          items.map(item => (
+            <ItemCard
+              key={item._id}
+              item={item}
+              onPress={setSelectedItem}
+            />
+          ))
+        )}
       </ScrollView>
 
+
+
       {/* 🔹 POPUP MODAL */}
-      <Modal visible={!!selectedItem} transparent animationType="fade">
+      <Modal
+        transparent
+        visible={!!selectedItem}
+        animationType="fade"
+        onRequestClose={() => setSelectedItem(null)}
+      >
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
+            {/* IMAGE */}
+            {selectedItem?.image ? (
+              <Image
+                source={{ uri: selectedItem.image }}
+                style={styles.modalImage}
+              />
+            ) : (
+              <View style={styles.noImage}>
+                <Icon name="image-outline" size={40} color="#94A3B8" />
+              </View>
+            )}
 
             {/* CLOSE */}
             <TouchableOpacity
               style={styles.closeBtn}
               onPress={() => setSelectedItem(null)}
             >
-              <Icon name="close" size={22} />
+              <Icon name="close" size={22} color="#fff" />
             </TouchableOpacity>
 
-            {/* IMAGE */}
-            {selectedItem?.image && (
-              <Image
-                source={{ uri: selectedItem.image }}
-                style={styles.modalImage}
-              />
-            )}
-
             {/* DETAILS */}
-            <Text style={styles.modalTitle}>{selectedItem?.title}</Text>
-
-            <Text style={styles.modalText}>
-              📍 Location: {selectedItem?.location}
-            </Text>
-
-            <Text style={styles.modalText}>
-              📅 Date: {new Date(selectedItem?.createdAt).toDateString()}
-            </Text>
-
-            <Text style={styles.modalDesc}>
-              📝 {selectedItem?.description}
-            </Text>
-
-            <View style={styles.divider} />
-
-            <Text style={styles.contactTitle}>Contact Details</Text>
-
-            <Text style={styles.contactText}>
-              👤 Name: {selectedItem?.contactName || "Not provided"}
-            </Text>
-
-            <Text style={styles.contactText}>
-              📞 Phone: {selectedItem?.contactNumber || "Not provided"}
-            </Text>
-
-            <View style={[styles.statusBadge, styles.found, { alignSelf: "flex-start", marginTop: 12 }]}>
-              <Text style={[styles.statusText, { color: "#16A34A" }]}>
-                {selectedItem?.status}
+            <View style={styles.modalContent}>
+              <Text style={styles.modalTitle}>
+                {selectedItem?.title}
               </Text>
+
+              <Text style={styles.modalText}>
+                📍 Location: {selectedItem?.location}
+              </Text>
+
+              <Text style={styles.modalText}>
+                📅 Date: {new Date(selectedItem?.createdAt).toDateString()}
+              </Text>
+
+              <Text style={styles.modalDesc}>
+                📝 Description: {selectedItem?.description || "No description provided"}
+              </Text>
+
+              <View style={styles.divider} />
+
+              <Text style={styles.contactTitle}>Contact Details</Text>
+
+              <Text style={styles.contactText}>
+                👤 Name: {selectedItem?.contactName || "Not provided"}
+              </Text>
+
+              <Text style={styles.contactText}>
+                📞 Phone: {selectedItem?.contactNumber || "Not provided"}
+              </Text>
+
+              <View style={[styles.statusBadge, styles.found]}>
+                <Text style={[styles.statusText, { color: "#16A34A" }]}>
+                  {selectedItem?.status}
+                </Text>
+              </View>
             </View>
 
           </View>
@@ -241,6 +299,7 @@ const styles = StyleSheet.create({
   },
 
   /* 🔹 MODAL */
+  /* 🔹 MODAL */
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.5)",
@@ -252,39 +311,51 @@ const styles = StyleSheet.create({
     width: "90%",
     backgroundColor: "#fff",
     borderRadius: 16,
-    padding: 16,
-  },
-
-  closeBtn: {
-    position: "absolute",
-    top: 12,
-    right: 12,
-    zIndex: 10,
+    overflow: "hidden",
   },
 
   modalImage: {
     width: "100%",
     height: 220,
-    borderRadius: 14,
-    marginBottom: 12,
+  },
+
+  noImage: {
+    height: 220,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#F1F5F9",
+  },
+
+  closeBtn: {
+    position: "absolute",
+    top: 10,
+    right: 10,
+    backgroundColor: "#DC2626",
+    borderRadius: 20,
+    padding: 6,
+  },
+
+  modalContent: {
+    padding: 16,
   },
 
   modalTitle: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: "700",
-    marginBottom: 6,
+    marginBottom: 8,
   },
 
   modalText: {
     fontSize: 14,
-    color: "#334155",
-    marginBottom: 4,
+    color: "#475569",
+    marginBottom: 5,
   },
 
   modalDesc: {
     fontSize: 14,
-    color: "#475569",
-    marginTop: 8,
+    color: "#0F172A",
+    marginVertical: 10,
+    marginTop: 0
   },
 
   divider: {
@@ -297,6 +368,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "700",
     marginBottom: 6,
+    color: "#0F172A",
   },
 
   contactText: {
@@ -304,4 +376,45 @@ const styles = StyleSheet.create({
     color: "#334155",
     marginBottom: 4,
   },
+
+  emptyContainer: {
+    flexGrow: 1,
+    justifyContent: "center",
+  },
+
+  emptyState: {
+    alignItems: "center",
+    marginTop: -40,
+  },
+
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#0F172A",
+    marginTop: 12,
+  },
+
+  emptySubtitle: {
+    fontSize: 14,
+    color: "#64748B",
+    marginTop: 6,
+    textAlign: "center",
+    paddingHorizontal: 30,
+  },
+  loaderContainer: {
+    flexGrow: 1,
+    justifyContent: "center",
+  },
+
+  loaderBox: {
+    alignItems: "center",
+  },
+
+  loadingText: {
+    fontSize: 14,
+    color: "#64748B",
+    marginTop: 10,
+  },
+
+
 });

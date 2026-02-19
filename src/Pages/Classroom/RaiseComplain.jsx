@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
 } from "react-native";
 import Icon from "react-native-vector-icons/Ionicons";
+import useTabHeaderTitle from '../../Components/useTabHeaderTitle'
 
 
 const categories = [
@@ -16,13 +17,6 @@ const categories = [
       "Issues related to classrooms, labs, equipment, and facilities",
     icon: "school-outline",
     color: "#4F7DF3",
-  },
-  {
-    title: "Parking & Vehicles",
-    description:
-      "Parking violations, vehicle issues, and parking space complaints",
-    icon: "car-outline",
-    color: "#4FB6A0",
   },
   {
     title: "Harassment & Ragging",
@@ -63,9 +57,11 @@ const categories = [
 ];
 
 export default function RaiseComplain({ navigation }) {
+
+  useTabHeaderTitle(navigation, "Raise a Complain",true);
+
   const categoryToScreen = {
     "Classroom & Infrastructure": "Classroom",
-    "Parking & Vehicles": "Parking",
     "Harassment & Ragging": "Harassment",
     "Mess & Food Services": "Canteen",
     "Transportation": "Transport",
