@@ -133,37 +133,3 @@ app.listen(process.env.PORT,"0.0.0.0", () => {
 });
 
 
-// Admin Panel Routes
-app.get("/lost-items/:id", async (req, res) => {
-  try {
-    const item = await LostItem.findById(req.params.id);
-
-    if (!item) {
-      return res.status(404).json({ message: "Item not found" });
-    }
-
-    res.json(item);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-app.put("/lost-items/:id/status", async (req, res) => {
-  try {
-    const { status } = req.body;
-
-    const updatedItem = await LostItem.findByIdAndUpdate(
-      req.params.id,
-      { status },
-      { new: true }
-    );
-
-    if (!updatedItem) {
-      return res.status(404).json({ message: "Item not found" });
-    }
-
-    res.json(updatedItem);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
