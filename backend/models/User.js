@@ -1,15 +1,20 @@
 const mongoose = require("mongoose");
 
 const UserSchema = new mongoose.Schema({
+  firstName: {
+    type: String,
+    required: true,
+  },
+
+  lastName: {
+    type: String,
+    required: true,
+  },
+
   phone: {
     type: String,
     required: true,
     unique: true,
-  },
-
-  name: {
-    type: String,
-    required: true,
   },
 
   admissionNo: {
@@ -17,29 +22,30 @@ const UserSchema = new mongoose.Schema({
     required: true,
   },
 
-  course: {
+  profilePhoto: {
     type: String,
     required: true,
   },
 
-  department: {
+  idFront: {
     type: String,
     required: true,
   },
 
-  year: {
+  idBack: {
     type: String,
     required: true,
   },
 
-  semester: {
+  status: {
     type: String,
-    required: true,
+    enum: ["pending", "approved", "rejected"],
+    default: "pending",
   },
 
   secret: {
     type: String,
-    required: true, // OTP secret
+    required: true,
   },
 });
 

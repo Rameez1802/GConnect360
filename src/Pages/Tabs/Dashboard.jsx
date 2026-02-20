@@ -114,10 +114,6 @@ export default function Dashboard() {
           {[
             ["Name", user.name, "person-outline"],
             ["Admission No.", user.admissionNo, "school-outline"],
-            ["Course", user.course, "book-outline"],
-            ["Department", user.department, "business-outline"],
-            ["Year", user.year, "calendar-outline"],
-            ["Semester", user.semester, "calendar-outline"],
           ].map(([label, value, icon]) => (
             <View style={styles.infoItem} key={label}>
               <Icon name={icon} size={16} color="#64748B" />
