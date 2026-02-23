@@ -2,8 +2,10 @@ import React, { useContext } from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import AppTabs from "./AppTabs";
+import SignUp from "./src/Pages/Auth/SignUp"
 import Login from "./src/Pages/Auth/Login";
 import Otp from "./src/Pages/Auth/Otp";
+import SetupAuthenticator from "./src/Pages/Auth/SetupAuthenticator"
 
 import { UserContext } from "./src/context/UserContext";
 
@@ -22,8 +24,11 @@ export default function RootStack() {
       {/* 🔐 NOT LOGGED IN */}
       {!user ? (
         <>
+          
           <Stack.Screen name="Login" component={Login} />
+          <Stack.Screen name = "SignUp" component={SignUp}/>
           <Stack.Screen name="Otp" component={Otp} />
+          <Stack.Screen name="SetupAuthenticator" component={SetupAuthenticator} />
         </>
       ) : (
         <>

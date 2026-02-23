@@ -1,47 +1,22 @@
 const mongoose = require("mongoose");
 
-const UserSchema = new mongoose.Schema({
-  phone: {
-    type: String,
-    required: true,
-    unique: true,
-  },
+const userSchema = new mongoose.Schema({
+  firstName: String,
+  lastName: String,
+  phone: { type: String, unique: true },
+  admissionNo: String,
 
-  name: {
-    type: String,
-    required: true,
-  },
+  profilePhoto: String, // base64 string
+  idFront: String,      // base64 string
+  idBack: String,       // base64 string
 
-  admissionNo: {
-    type: String,
-    required: true,
-  },
+  secret: String,
 
-  course: {
+  approvalStatus: {
     type: String,
-    required: true,
-  },
-
-  department: {
-    type: String,
-    required: true,
-  },
-
-  year: {
-    type: String,
-    required: true,
-  },
-
-  semester: {
-    type: String,
-    required: true,
-  },
-
-  secret: {
-    type: String,
-    required: true, // OTP secret
+    enum: ["pending", "approved", "rejected"],
+    default: "pending",
   },
 });
 
-module.exports = mongoose.model("User", UserSchema);
-
+module.exports = mongoose.model("User", userSchema);

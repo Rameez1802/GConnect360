@@ -4,9 +4,7 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TextInput,
   TouchableOpacity,
-  Switch,
 } from "react-native";
 import Icon from "react-native-vector-icons/Ionicons";
 import { useContext } from "react";
@@ -14,16 +12,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { UserContext } from "../../context/UserContext";
 
 export default function Settings() {
-  const [emailNoti, setEmailNoti] = useState(true);
-  const [pushNoti, setPushNoti] = useState(true);
-  const [smsNoti, setSmsNoti] = useState(false);
-
-  const [complaintUpdates, setComplaintUpdates] = useState(true);
-  const [lostFoundAlerts, setLostFoundAlerts] = useState(true);
-  const [generalAnnouncements, setGeneralAnnouncements] = useState(false);
-
-  const [darkMode, setDarkMode] = useState(false);
-
+  
   const { setUser } = useContext(UserContext);
 
   const handleLogout = async () => {
@@ -31,63 +20,8 @@ export default function Settings() {
     setUser(null);
   };
 
-
-
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-
-      {/* NOTIFICATION PREFERENCES */}
-      <View style={styles.card}>
-        <SectionHeader
-          icon="notifications-outline"
-          title="Notification Preferences"
-          subtitle="Manage how you receive notifications"
-        />
-
-        <Text style={styles.subSectionTitle}>Notification Channels</Text>
-
-        <ToggleRow
-          title="Email Notifications"
-          desc="Receive updates via email"
-          value={emailNoti}
-          onChange={setEmailNoti}
-        />
-        <ToggleRow
-          title="Push Notifications"
-          desc="Receive browser notifications"
-          value={pushNoti}
-          onChange={setPushNoti}
-        />
-        <ToggleRow
-          title="SMS Notifications"
-          desc="Receive text messages"
-          value={smsNoti}
-          onChange={setSmsNoti}
-        />
-
-        <Divider />
-
-        <Text style={styles.subSectionTitle}>Notification Types</Text>
-
-        <ToggleRow
-          title="Complaint Updates"
-          desc="Status changes on your complaints"
-          value={complaintUpdates}
-          onChange={setComplaintUpdates}
-        />
-        <ToggleRow
-          title="Lost & Found Alerts"
-          desc="When items matching your reports are found"
-          value={lostFoundAlerts}
-          onChange={setLostFoundAlerts}
-        />
-        <ToggleRow
-          title="General Announcements"
-          desc="University-wide announcements"
-          value={generalAnnouncements}
-          onChange={setGeneralAnnouncements}
-        />
-      </View>
 
       {/* HELP & SUPPORT */}
       <View style={styles.card}>
@@ -160,31 +94,6 @@ const SectionHeader = ({ icon, title, subtitle }) => (
   </View>
 );
 
-const Label = ({ text }) => <Text style={styles.label}>{text}</Text>;
-
-const Dropdown = ({ value }) => (
-  <TouchableOpacity style={styles.dropdown}>
-    <Text style={styles.dropdownText}>{value}</Text>
-    <Icon name="chevron-down" size={18} color="#64748B" />
-  </TouchableOpacity>
-);
-
-const ToggleRow = ({ title, desc, value, onChange }) => (
-  <View style={styles.toggleRow}>
-    <View style={{ flex: 1 }}>
-      <Text style={styles.toggleTitle}>{title}</Text>
-      <Text style={styles.toggleDesc}>{desc}</Text>
-    </View>
-    <Switch value={value} onValueChange={onChange} />
-  </View>
-);
-
-const PrimaryButton = ({ text }) => (
-  <TouchableOpacity style={styles.primaryBtn}>
-    <Icon name="save-outline" size={18} color="#fff" />
-    <Text style={styles.primaryBtnText}>{text}</Text>
-  </TouchableOpacity>
-);
 
 const InfoBox = ({ title, desc, action }) => (
   <View style={styles.infoBox}>
@@ -200,8 +109,6 @@ const OutlineButton = ({ text }) => (
   </TouchableOpacity>
 );
 
-const Divider = () => <View style={styles.divider} />;
-
 /* ---------------- STYLES ---------------- */
 
 const styles = StyleSheet.create({
@@ -210,14 +117,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#F8FAFC",
     padding: 16,
 
-  },
-
-  card: {
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 16,
-    elevation: 2,
   },
 
   lastcard: {
@@ -246,13 +145,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
 
-  label: {
-    fontSize: 14,
-    fontWeight: "600",
-    marginTop: 12,
-    marginBottom: 6,
-    color: "#0F172A",
-  },
+  
 
   input: {
     borderWidth: 1,
@@ -260,71 +153,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 12,
     fontSize: 15,
-  },
-
-  disabledInput: {
-    backgroundColor: "#F1F5F9",
-    color: "#64748B",
-  },
-
-  dropdown: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "#2563EB",
-    borderRadius: 12,
-    padding: 14,
-  },
-
-  dropdownText: {
-    fontSize: 15,
-  },
-
-  primaryBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#2563EB",
-    padding: 14,
-    borderRadius: 12,
-    marginTop: 16,
-    gap: 6,
-  },
-
-  primaryBtnText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-
-  subSectionTitle: {
-    fontSize: 15,
-    fontWeight: "700",
-    marginVertical: 12,
-  },
-
-  toggleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 14,
-    gap: 12,
-  },
-
-  toggleTitle: {
-    fontSize: 15,
-    fontWeight: "600",
-  },
-
-  toggleDesc: {
-    fontSize: 13,
-    color: "#64748B",
-  },
-
-  divider: {
-    height: 1,
-    backgroundColor: "#E2E8F0",
-    marginVertical: 12,
   },
 
   infoBox: {

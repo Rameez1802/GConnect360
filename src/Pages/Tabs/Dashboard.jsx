@@ -100,31 +100,53 @@ export default function Dashboard() {
     <ScrollView style={styles.container}>
 
       {/* ================= PROFILE CARD ================= */}
+
       <View style={styles.profileCard}>
 
-        {/* TOP CENTER AVATAR */}
-        <View style={styles.avatarWrapper}>
+        {/* HEADING */}
+        <Text style={styles.profileHeading}>Profile Details</Text>
+
+        <View style={styles.profileRow}>
+
+          {/* LEFT – PROFILE IMAGE */}
           <View style={styles.avatar}>
-            <Icon name="person-outline" size={50} color="#2563EB" />
+            {user?.profilePhoto ? (
+              <Image
+                source={{ uri: user.profilePhoto }}
+                style={styles.avatarImage}
+              />
+            ) : (
+              <Icon name="person-outline" size={45} color="#2563EB" />
+            )}
           </View>
-        </View>
 
-        {/* USER DETAILS */}
-        <View style={styles.profileInfo}>
-          {[
-            ["Name", user.name, "person-outline"],
-            ["Admission No.", user.admissionNo, "school-outline"],
-          ].map(([label, value, icon]) => (
-            <View style={styles.infoItem} key={label}>
-              <Icon name={icon} size={16} color="#64748B" />
-              <View>
-                <Text style={styles.label}>{label}</Text>
-                <Text style={styles.value}>{value}</Text>
-              </View>
+          {/* RIGHT – USER DETAILS */}
+          <View style={styles.detailsContainer}>
+
+            <View style={styles.detailItem}>
+              <Text style={styles.detailLabel}>Name</Text>
+              <Text style={styles.detailValue}>
+                {user.firstName} {user.lastName}
+              </Text>
             </View>
-          ))}
-        </View>
 
+            <View style={styles.detailItem}>
+              <Text style={styles.detailLabel}>Admission No.</Text>
+              <Text style={styles.detailValue}>
+                {user.admissionNo}
+              </Text>
+            </View>
+
+            <View style={styles.detailItem}>
+              <Text style={styles.detailLabel}>Mobile No.</Text>
+              <Text style={styles.detailValue}>
+                {user.phone}
+              </Text>
+            </View>
+
+          </View>
+
+        </View>
       </View>
 
 
@@ -239,51 +261,58 @@ const styles = StyleSheet.create({
   profileCard: {
     backgroundColor: "#FFFFFF",
     borderRadius: 18,
-    padding: 20,
-    marginBottom: 12,
+    padding: 18,
+    marginBottom: 16,
     borderWidth: 1,
     borderColor: "#E2E8F0",
   },
 
-  avatarWrapper: {
+  profileHeading: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#0F172A",
+    marginBottom: 14,
+  },
+
+  profileRow: {
+    flexDirection: "row",
     alignItems: "center",
-    marginBottom: 20,
   },
 
   avatar: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
+    width: 90,
+    height: 90,
+    borderRadius: 45,
     backgroundColor: "#EEF2FF",
     alignItems: "center",
     justifyContent: "center",
+    marginRight: 48,
+    marginLeft : 15,
+    overflow: "hidden",
   },
 
-  profileInfo: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
+  avatarImage: {
+    width: "100%",
+    height: "100%",
   },
 
-  infoItem: {
-    width: "48%",
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 14,
-    gap: 8,
+  detailsContainer: {
+    flex: 1,
   },
 
+  detailItem: {
+    marginBottom: 10,
+  },
 
-  label: {
+  detailLabel: {
     fontSize: 12,
     color: "#64748B",
   },
 
-  value: {
-    fontSize: 15,
+  detailValue: {
+    fontSize: 16,
     fontWeight: "600",
     color: "#0F172A",
-    marginTop: 2,
   },
 
   statsGrid: {
@@ -469,9 +498,6 @@ const styles = StyleSheet.create({
     color: "#64748B",
     marginTop: 8,
   },
-
-
-
 
 });
 

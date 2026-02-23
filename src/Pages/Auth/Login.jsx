@@ -33,15 +33,36 @@ export default function Login({ navigation }) {
         body: JSON.stringify({ phone }),
       });
 
-      if (!res.ok) {
+      const data = await res.json();
+
+      // ✅ Handle different cases properly
+      if (res.status === 404) {
         setError("You are not registered");
-        setLoading(false);
         return;
       }
 
-      navigation.navigate("Otp", { phone });
-    } catch {
-      setError("Server not reachable");
+      if (res.status === 403) {
+        if (data.message === "PENDING_APPROVAL") {
+          setError(
+            "Your account is under review by the administration. You will be able to login once approved."
+          );
+          return;
+        }
+
+        if (data.message === "ACCOUNT_REJECTED") {
+          setError(
+            "Your registration was rejected. Please contact the administration."
+          );
+          return;
+        }
+      }
+
+      if (res.ok) {
+        navigation.navigate("Otp", { phone });
+      }
+
+    } catch (error) {
+      setError("Server not reachable. Please try again later.");
     } finally {
       setLoading(false);
     }
@@ -49,67 +70,73 @@ export default function Login({ navigation }) {
 
 
   return (
-  <View style={styles.container}>
+    <View style={styles.container}>
 
-    {/* Top Header */}
-    <View style={styles.topSection}>
-      <Icon name="school-outline" size={60} color="#fff" />
-      <Text style={styles.appName}>CampusConnect</Text>
-    </View>
-
-    {/* Login Card */}
-    <View style={styles.card}>
-
-      <Text style={styles.welcome}>Welcome Back !</Text>
-
-      {/* Mobile Input */}
-      <View style={styles.inputWrapper}>
-        <Icon name="call-outline" size={20} color="#6B7280" />
-        <TextInput
-          style={styles.input}
-          placeholder="Enter Mobile Number"
-          keyboardType="number-pad"
-          maxLength={10}
-          value={phone}
-          onChangeText={setPhone}
-          placeholderTextColor="#9CA3AF"
-        />
+      {/* Top Header */}
+      <View style={styles.topSection}>
+        <Icon name="school-outline" size={60} color="#fff" />
+        <Text style={styles.appName}>CampusConnect</Text>
       </View>
 
-      {error !== "" && (
-        <Text style={styles.error}>{error}</Text>
-      )}
+      {/* Login Card */}
+      <View style={styles.card}>
 
-      {/* Continue Button */}
-      <TouchableOpacity
-        style={[
-          styles.button,
-          loading && { opacity: 0.7 }
-        ]}
-        onPress={checkPhone}
-        disabled={loading}
-      >
-        {loading ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text style={styles.buttonText}>Continue</Text>
+        <Text style={styles.welcome}>Welcome Back !</Text>
+
+        {/* Mobile Input */}
+        <View style={styles.inputWrapper}>
+          <Icon name="call-outline" size={20} color="#6B7280" />
+          <TextInput
+            style={styles.input}
+            placeholder="Enter Mobile Number"
+            keyboardType="number-pad"
+            maxLength={10}
+            value={phone}
+            onChangeText={setPhone}
+            placeholderTextColor="#9CA3AF"
+          />
+        </View>
+
+        {error !== "" && (
+          <Text style={styles.error}>{error}</Text>
         )}
-      </TouchableOpacity>
 
-      {/* Create Account */}
-      <TouchableOpacity
-        style={styles.createAccount}
-        onPress={() => navigation.navigate("SignUp")}
-      >
-        <Text style={styles.createText}>
-          Don’t have an account? <Text style={{fontWeight:'700'}}>Create Account</Text>
-        </Text>
-      </TouchableOpacity>
+        {/* Continue Button */}
+        <TouchableOpacity
+          style={[
+            styles.button,
+            loading && { opacity: 0.7 }
+          ]}
+          onPress={checkPhone}
+          disabled={loading}
+        >
+          {loading ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.buttonText}>Continue</Text>
+          )}
+        </TouchableOpacity>
+
+        {/* Create Account */}
+        <View style={styles.createAccountRow}>
+          <Text style={styles.createText}>
+            Don’t have an account?
+          </Text>
+
+          <TouchableOpacity
+            onPress={() => navigation.navigate("SignUp")}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.linkText}>
+              {" "}Create Account
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+      </View>
 
     </View>
-
-  </View>
-);
+  );
 }
 
 const styles = StyleSheet.create({
@@ -120,7 +147,7 @@ const styles = StyleSheet.create({
 
   /* Top Blue Section */
   topSection: {
-    height: 340,
+    height: 400,
     backgroundColor: "#124aab",
     borderBottomLeftRadius: 20,
     borderBottomRightRadius: 20,
@@ -196,13 +223,19 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
 
-  createAccount: {
-    marginTop: 20,
-    alignItems: "center",
-  },
-
   createText: {
     fontSize: 14,
     color: "#475569",
+  },
+  linkText: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#124aab",
+  },
+  createAccountRow: {
+    marginTop: 20,
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
   },
 });

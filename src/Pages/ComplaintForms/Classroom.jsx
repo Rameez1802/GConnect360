@@ -336,6 +336,8 @@ export default function Classroom({ navigation }) {
           </View>
         </View>
       </Modal>
+      
+      {/* Success MODAL */}
       <Modal
         transparent
         visible={successModal}
@@ -482,6 +484,9 @@ const styles = StyleSheet.create({
   dropdownItem: {
     paddingVertical: 14,
     paddingHorizontal: 16,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
 
   dropdownText: {

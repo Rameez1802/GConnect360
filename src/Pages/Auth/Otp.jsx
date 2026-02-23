@@ -19,6 +19,7 @@ export default function Otp({ route, navigation }) {
   const [otp, setOtp] = useState("");
   const [error, setError] = useState("");
   const { setUser } = useContext(UserContext);
+  const [loading, setLoading] = useState(false);
 
   const verifyOtp = async () => {
   try {
@@ -46,88 +47,126 @@ export default function Otp({ route, navigation }) {
 
 
   return (
-    <View style={styles.container}>
-      <View style={styles.card}>
-        <View style={styles.iconCircle}>
-          <Icon name="key-outline" size={32} color="#2563EB" />
-        </View>
+  <View style={styles.container}>
+    
+    {/* Top Header */}
+    <View style={styles.topSection}>
+      <Icon name="key-outline" size={60} color="#fff" />
+      <Text style={styles.appName}>CampusConnect</Text>
+    </View>
 
-        <Text style={styles.title}>Verify OTP</Text>
-        <Text style={styles.subtitle}>
-          Enter the 6-digit code from Microsoft Authenticator
-        </Text>
+    {/* White Card */}
+    <View style={styles.card}>
 
+      <Text style={styles.welcome}>Verify OTP</Text>
+      <Text style={styles.subtitle}>
+        Enter the 6-digit code from Microsoft Authenticator
+      </Text>
+
+      {/* OTP Input */}
+      <View style={styles.inputWrapper}>
+        <Icon name="lock-closed-outline" size={20} color="#6B7280" />
         <TextInput
-          style={styles.otpInput}
+          style={styles.input}
           keyboardType="number-pad"
           maxLength={6}
           value={otp}
           onChangeText={setOtp}
+          placeholder="Enter 6-digit OTP"
+          placeholderTextColor="#9CA3AF"
         />
-
-        {error !== "" && <Text style={styles.error}>{error}</Text>}
-
-        <TouchableOpacity style={styles.button} onPress={verifyOtp}>
-          <Text style={styles.buttonText}>Verify & Login</Text>
-        </TouchableOpacity>
       </View>
+
+      {error !== "" && (
+        <Text style={styles.error}>{error}</Text>
+      )}
+
+      {/* Verify Button */}
+      <TouchableOpacity
+        style={[styles.button, loading && { opacity: 0.7 }]}
+        onPress={verifyOtp}
+        disabled={loading}
+      >
+        {loading ? (
+          <ActivityIndicator color="#fff" />
+        ) : (
+          <Text style={styles.buttonText}>Verify & Login</Text>
+        )}
+      </TouchableOpacity>
+
     </View>
-  );
+  </View>
+);
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
-    justifyContent: "center",
-    padding: 20,
+    backgroundColor: "#F1F5F9",
   },
 
-  card: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 20,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-  },
-
-  iconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: "#E0EAFF",
+  /* Blue Header */
+  topSection: {
+    height: 400,
+    backgroundColor: "#124aab",
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
     justifyContent: "center",
     alignItems: "center",
-    alignSelf: "center",
-    marginBottom: 14,
   },
 
-  title: {
+  appName: {
+    color: "#FFFFFF",
+    fontSize: 24,
+    fontWeight: "800",
+    marginTop: 10,
+  },
+
+  /* White Card */
+  card: {
+    backgroundColor: "#FFFFFF",
+    marginHorizontal: 20,
+    marginTop: -60,
+    borderRadius: 25,
+    padding: 25,
+    shadowColor: "#000",
+    shadowOpacity: 0.1,
+    shadowOffset: { width: 0, height: 10 },
+    shadowRadius: 20,
+    elevation: 8,
+  },
+
+  welcome: {
     fontSize: 22,
     fontWeight: "800",
     textAlign: "center",
-    color: "#0F172A",
+    marginBottom: 8,
+    color: "#1F2937",
   },
 
   subtitle: {
     fontSize: 14,
     textAlign: "center",
     color: "#64748B",
-    marginTop: 6,
-    marginBottom: 24,
+    marginBottom: 25,
   },
 
-  otpInput: {
-    height: 54,
-    borderWidth: 1,
-    borderColor: "#CBD5E1",
-    borderRadius: 16,
-    backgroundColor: "#F8FAFC",
-    textAlign: "center",
-    fontSize: 22,
+  inputWrapper: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#F3F4F6",
+    borderRadius: 15,
+    paddingHorizontal: 15,
+    height: 55,
+  },
+
+  input: {
+    flex: 1,
+    marginLeft: 10,
+    fontSize: 16,
+    color: "#111827",
+    letterSpacing: 6,
     fontWeight: "700",
-    letterSpacing: 8,
-    color: "#0F172A",
   },
 
   error: {
@@ -139,12 +178,12 @@ const styles = StyleSheet.create({
   },
 
   button: {
-    backgroundColor: "#2563EB",
-    height: 52,
-    borderRadius: 16,
+    backgroundColor: "#124aab",
+    height: 55,
+    borderRadius: 18,
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 24,
+    marginTop: 25,
   },
 
   buttonText: {

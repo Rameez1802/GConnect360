@@ -1,4 +1,4 @@
-import React, { useCallback, useState, useContext, useEffect } from "react";
+import React, { useCallback, useState, useContext} from "react";
 import {
   View,
   Text,
@@ -190,8 +190,7 @@ export default function ActiveComplaints({ navigation }) {
 
               {/* STATUS */}
               <View
-                style={[
-                  styles.statusPill,
+                style={[styles.statusPill,
                   selectedComplaint?.status === "Pending"
                     ? styles.pending
                     : styles.progress,
@@ -199,8 +198,7 @@ export default function ActiveComplaints({ navigation }) {
                 ]}
               >
                 <Text
-                  style={[
-                    styles.statusText,
+                  style={[styles.statusText,
                     selectedComplaint?.status === "Pending"
                       ? styles.pendingText
                       : styles.progressText,
@@ -268,7 +266,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 20,
-    marginLeft: 8,
+    alignSelf: "flex-end",
   },
 
   statusText: {
