@@ -144,7 +144,7 @@ export default function Dashboard() {
             <View style={styles.detailItem}>
               <Text style={styles.detailLabel}>Name</Text>
               <Text style={styles.detailValue}>
-                {user.firstName} {user.lastName}
+                {user.name}
               </Text>
             </View>
 

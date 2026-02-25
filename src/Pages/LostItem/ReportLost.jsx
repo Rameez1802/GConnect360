@@ -213,7 +213,7 @@ const ReportLost = ({ navigation }) => {
                     {submitting ? (
                         <ActivityIndicator color="#fff" />
                     ) : (
-                        <Text style={styles.submitText}>Submit Complaint</Text>
+                        <Text style={styles.submitText}>Submit Report</Text>
                     )}
                 </TouchableOpacity>
 

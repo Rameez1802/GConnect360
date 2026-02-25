@@ -8,6 +8,8 @@ import {
   TextInput,
   Image,
   Modal,
+  PermissionsAndroid,
+  Platform,
   ActivityIndicator,
 } from "react-native";
 import Icon from "react-native-vector-icons/Ionicons";
@@ -45,6 +47,18 @@ export default function General({ navigation }) {
 
   useTabHeaderTitle(navigation, "General Complaints", true);
 
+
+    /* CAMERA PERMISSION */
+    const requestCameraPermission = async () => {
+      if (Platform.OS === "android") {
+        const granted = await PermissionsAndroid.request(
+          PermissionsAndroid.PERMISSIONS.CAMERA
+        );
+        return granted === PermissionsAndroid.RESULTS.GRANTED;
+      }
+      return true;
+    };
+  
   /* 📸 IMAGE PICKERS */
   const openCamera = async () => {
     setShowPicker(false);

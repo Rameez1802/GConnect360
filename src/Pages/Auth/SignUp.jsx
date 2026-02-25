@@ -121,7 +121,7 @@ export default function SignUp({ navigation }) {
                             style={styles.input}
                             placeholder="Your name"
                             value={name}
-                            onChangeText={name}
+                            onChangeText={setName}
                             placeholderTextColor="#9CA3AF"
                         />
                     </View>
