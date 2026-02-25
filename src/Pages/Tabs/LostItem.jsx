@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -8,30 +8,30 @@ import {
   Image,
   ActivityIndicator
 } from "react-native";
-import { useFocusEffect } from "@react-navigation/native";
 import Icon from "react-native-vector-icons/Ionicons";
 import { BASE_URL } from "../../config/api";
 import useTabHeaderTitle from '../../Components/useTabHeaderTitle'
-
+import { RefreshControl } from "react-native";
 
 export default function LostItems({ navigation }) {
 
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
 
   useTabHeaderTitle(navigation, "Lost & Found Items",false);
 
   /* 🔥 FETCH EVERY TIME SCREEN OPENS */
-  useFocusEffect(
-    useCallback(() => {
-      fetchLostItems();
-    }, [])
-  );
+  useEffect(() => {
+  fetchLostItems();
+}, []);
 
   const fetchLostItems = async () => {
   try {
-    setLoading(true);
+    if (!refreshing) {
+      setLoading(true);
+    }
 
     const res = await fetch(`${BASE_URL}/lost-items`);
     const data = await res.json();
@@ -41,6 +41,15 @@ export default function LostItems({ navigation }) {
     console.log(err);
   } finally {
     setLoading(false);
+  }
+};
+
+const onRefresh = async () => {
+  try {
+    setRefreshing(true);
+    await fetchLostItems();
+  } finally {
+    setRefreshing(false);
   }
 };
 
@@ -56,7 +65,13 @@ export default function LostItems({ navigation }) {
 
   return (
     
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+    <ScrollView style={styles.container} showsVerticalScrollIndicator={false} refreshControl={
+    <RefreshControl
+      refreshing={refreshing}
+      onRefresh={onRefresh}
+      colors={["#2563EB"]}
+    />
+  }>
 
       {/* STATS */}
       <View style={styles.statsContainer}>

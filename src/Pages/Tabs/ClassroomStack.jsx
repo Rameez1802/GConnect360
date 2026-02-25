@@ -33,7 +33,7 @@ export default function ClassroomStack() {
       />
 
       <Stack.Screen
-        name="Classroom"
+        name="Infrastructure"
         component={Classroom}
       />
 

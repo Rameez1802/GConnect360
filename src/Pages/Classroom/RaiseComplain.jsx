@@ -61,7 +61,7 @@ export default function RaiseComplain({ navigation }) {
   useTabHeaderTitle(navigation, "Raise a Complain",true);
 
   const categoryToScreen = {
-    "Classroom & Infrastructure": "Classroom",
+    "Classroom & Infrastructure": "Infrastructure",
     "Harassment & Ragging": "Harassment",
     "Mess & Food Services": "Canteen",
     "Transportation": "Transport",

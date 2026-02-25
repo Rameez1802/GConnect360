@@ -13,27 +13,29 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import { BASE_URL } from "../../config/api";
 import { UserContext } from '../../context/UserContext';
 import useTabHeaderTitle from '../../Components/useTabHeaderTitle'
+import { RefreshControl } from 'react-native';
 
 export default function ClassroomComplain({ navigation }) {
 
     const [complaints, setComplaints] = useState([]);
     const { user } = useContext(UserContext);
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
 
     useTabHeaderTitle(navigation, "Complaints", false);
 
 
 
     /* 🔥 FETCH EVERY TIME SCREEN OPENS */
-    useFocusEffect(
-        useCallback(() => {
-            fetchComplaints();
-        }, [])
-    );
+    useEffect(() => {
+        fetchComplaints();
+    }, []);
 
     const fetchComplaints = async () => {
         try {
-            setLoading(true);
+            if (!refreshing) {
+                setLoading(true);
+            }
 
             const res = await fetch(`${BASE_URL}/complaints/user/${user._id}`);
             const data = await res.json();
@@ -60,8 +62,22 @@ export default function ClassroomComplain({ navigation }) {
     /* LATEST 3 COMPLAINTS */
     const recentComplaints = complaints.slice(0, 3);
 
+    const onRefresh = async () => {
+        try {
+            setRefreshing(true);
+            await fetchComplaints();
+        } finally {
+            setRefreshing(false);
+        }
+    };
     return (
-        <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+        <ScrollView style={styles.container} showsVerticalScrollIndicator={false} refreshControl={
+            <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                colors={['#2563EB']}
+            />
+        }>
 
             {/* TOTAL */}
             <View style={styles.card}>

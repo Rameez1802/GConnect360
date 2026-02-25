@@ -20,7 +20,7 @@ export default function SetupAuthenticator({ navigation, route }) {
       {/* Top Blue Section */}
       <View style={styles.topSection}>
         <Icon name="shield-checkmark-outline" size={60} color="#fff" />
-        <Text style={styles.appName}>CampusConnect</Text>
+        <Text style={styles.appName}>EduLink360</Text>
       </View>
 
       {/* White Card */}

@@ -1,9 +1,10 @@
-import React, { useCallback, useState, useContext } from 'react';
+import React, { useCallback, useState, useContext, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, Image, ActivityIndicator } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { UserContext } from '../../context/UserContext';
 import { BASE_URL } from "../../config/api";
+import { RefreshControl } from 'react-native';
 
 export default function Dashboard() {
 
@@ -11,21 +12,23 @@ export default function Dashboard() {
   const [lostItems, setLostItems] = useState([]);
   const { user } = useContext(UserContext);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
   if (!user) {
     return null;
   }
 
-  useFocusEffect(
-    useCallback(() => {
-      loadDashboard();
-    }, [])
-  );
+  useEffect(() => {
+    loadDashboard();
+  }, []);
 
 
   const loadDashboard = async () => {
     try {
-      setLoading(true);
+      // Only show loading if it's first time
+      if (!refreshing) {
+        setLoading(true);
+      }
 
       const [complaintsRes, lostItemsRes] = await Promise.all([
         fetch(`${BASE_URL}/complaints/user/${user._id}`),
@@ -95,9 +98,24 @@ export default function Dashboard() {
       </View>
     </View>
   );
+  const onRefresh = async () => {
+    try {
+      setRefreshing(true);
+      await loadDashboard();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView style={styles.container}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          colors={['#2563EB']}
+        />
+      }>
 
       {/* ================= PROFILE CARD ================= */}
 
@@ -226,7 +244,9 @@ export default function Dashboard() {
                   styles.statusPill,
                   item.status === "Resolved" || item.status === "Found"
                     ? styles.resolved
-                    : styles.pending,
+                    : item.status === "In Progress"
+                      ? styles.progress
+                      : styles.pending,
                 ]}
               >
                 <Text
@@ -234,7 +254,9 @@ export default function Dashboard() {
                     styles.statusText,
                     item.status === "Resolved" || item.status === "Found"
                       ? styles.resolvedText
-                      : styles.pendingText,
+                      : item.status === "In Progress"
+                        ? styles.progressText
+                        : styles.pendingText,
                   ]}
                 >
                   {item.status}
@@ -287,7 +309,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginRight: 48,
-    marginLeft : 15,
+    marginLeft: 15,
     overflow: "hidden",
   },
 

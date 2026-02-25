@@ -29,7 +29,7 @@ router.post("/register", async (req, res) => {
 
     const secret = speakeasy.generateSecret({
       length: 20,
-      name: `CampusConnect`
+      name: `EduLink360`
     });
 
     const newUser = new User({

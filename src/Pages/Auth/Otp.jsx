@@ -52,7 +52,7 @@ export default function Otp({ route, navigation }) {
     {/* Top Header */}
     <View style={styles.topSection}>
       <Icon name="key-outline" size={60} color="#fff" />
-      <Text style={styles.appName}>CampusConnect</Text>
+      <Text style={styles.appName}>EduLink360</Text>
     </View>
 
     {/* White Card */}
