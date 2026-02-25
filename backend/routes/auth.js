@@ -12,8 +12,7 @@ const router = express.Router();
 router.post("/register", async (req, res) => {
   try {
     const {
-      firstName,
-      lastName,
+      name,
       phone,
       admissionNo,
       profilePhoto,
@@ -33,8 +32,7 @@ router.post("/register", async (req, res) => {
     });
 
     const newUser = new User({
-      firstName,
-      lastName,
+      name,
       phone,
       admissionNo,
       profilePhoto, // base64
@@ -114,8 +112,7 @@ router.post("/verify-otp", async (req, res) => {
     user: {
       _id: user._id,
       phone: user.phone,
-      firstName: user.firstName,
-      lastName: user.lastName,
+      name: user.name,
       admissionNo: user.admissionNo,
       profilePhoto: user.profilePhoto
     },

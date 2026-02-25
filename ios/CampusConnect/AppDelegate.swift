@@ -24,7 +24,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     window = UIWindow(frame: UIScreen.main.bounds)
 
     factory.startReactNative(
-      withModuleName: "CampusConnect",
+      withModuleName: "EduLink360",
       in: window,
       launchOptions: launchOptions
     )

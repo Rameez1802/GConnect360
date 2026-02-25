@@ -169,7 +169,7 @@ app.get("/admin/users", async (req, res) => {
     }
 
     if (search) {
-      filter.firstName = { $regex: search, $options: "i" };
+      filter.name = { $regex: search, $options: "i" };
     }
 
     const users = await User.find(filter);
@@ -220,7 +220,7 @@ app.get("/admin/complaints", async (req, res) => {
     }
 
     const complaints = await Complaint.find(filter)
-      .populate("user", "firstName lastName")
+      .populate("user", "name")
       .sort({ createdAt: -1 });
 
     res.json(complaints);

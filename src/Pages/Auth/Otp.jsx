@@ -5,6 +5,7 @@ import {
   StyleSheet,
   TextInput,
   TouchableOpacity,
+  ActivityIndicator
 } from "react-native";
 import Icon from "react-native-vector-icons/Ionicons";
 import { BASE_URL } from "../../config/api";
@@ -22,6 +23,14 @@ export default function Otp({ route, navigation }) {
   const [loading, setLoading] = useState(false);
 
   const verifyOtp = async () => {
+  if (!otp) {
+    setError("Please enter OTP");
+    return;
+  }
+
+  setLoading(true);      // ✅ START LOADING
+  setError("");
+
   try {
     const res = await fetch(`${BASE_URL}/auth/verify-otp`, {
       method: "POST",
@@ -42,6 +51,8 @@ export default function Otp({ route, navigation }) {
 
   } catch (err) {
     setError("Server error");
+  } finally {
+    setLoading(false);   // ✅ STOP LOADING (VERY IMPORTANT)
   }
 };
 

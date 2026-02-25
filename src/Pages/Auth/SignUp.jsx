@@ -16,8 +16,7 @@ import { launchCamera } from "react-native-image-picker";
 import { BASE_URL } from "../../config/api";
 
 export default function SignUp({ navigation }) {
-    const [firstName, setFirstName] = useState("");
-    const [lastName, setLastName] = useState("");
+    const [name, setName] = useState("");
     const [phone, setPhone] = useState("");
     const [admissionNo, setAdmissionNo] = useState("");
 
@@ -53,8 +52,7 @@ export default function SignUp({ navigation }) {
     /* ✅ Handle Signup */
     const handleSignUp = async () => {
         if (
-            !firstName ||
-            !lastName ||
+            !name ||
             phone.length !== 10 ||
             !admissionNo ||
             !profilePhoto ||
@@ -75,8 +73,7 @@ export default function SignUp({ navigation }) {
                     "Content-Type": "application/json",
                 },
                 body: JSON.stringify({
-                    firstName,
-                    lastName,
+                    name,
                     phone,
                     admissionNo,
                     profilePhoto,
@@ -117,29 +114,18 @@ export default function SignUp({ navigation }) {
 
                     <Text style={styles.welcome}>Create Account</Text>
 
-                    {/* First Name */}
+                    {/* Name */}
                     <View style={styles.inputWrapper}>
                         <Icon name="person-outline" size={20} color="#6B7280" />
                         <TextInput
                             style={styles.input}
-                            placeholder="First Name"
-                            value={firstName}
-                            onChangeText={setFirstName}
+                            placeholder="Your name"
+                            value={name}
+                            onChangeText={name}
                             placeholderTextColor="#9CA3AF"
                         />
                     </View>
 
-                    {/* Last Name */}
-                    <View style={styles.inputWrapper}>
-                        <Icon name="person-outline" size={20} color="#6B7280" />
-                        <TextInput
-                            style={styles.input}
-                            placeholder="Last Name"
-                            value={lastName}
-                            onChangeText={setLastName}
-                            placeholderTextColor="#9CA3AF"
-                        />
-                    </View>
 
                     {/* Phone */}
                     <View style={styles.inputWrapper}>

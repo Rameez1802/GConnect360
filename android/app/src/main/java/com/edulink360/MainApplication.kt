@@ -1,4 +1,4 @@
-package com.campusconnect
+package com.edulink360
 
 import android.app.Application
 import com.facebook.react.PackageList
