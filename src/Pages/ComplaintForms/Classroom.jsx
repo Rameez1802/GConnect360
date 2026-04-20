@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useContext } from "react";
 import {
   View,
   Text,
@@ -6,20 +6,23 @@ import {
   TouchableOpacity,
   TextInput,
   Image,
-  Modal,
   ScrollView,
   PermissionsAndroid,
   Platform,
   Alert,
+  ActivityIndicator,
 } from "react-native";
+
 import Icon from "react-native-vector-icons/Ionicons";
 import { launchCamera, launchImageLibrary } from "react-native-image-picker";
-import { BASE_URL } from "../../config/api";
-import { useContext } from "react";
-import { UserContext } from "../../context/UserContext";
-import useTabHeaderTitle from '../../Components/useTabHeaderTitle'
-import { ActivityIndicator } from "react-native";
 
+import { BASE_URL } from "../../config/api";
+import { UserContext } from "../../context/UserContext";
+
+import useTabHeaderTitle from "../../Components/useTabHeaderTitle";
+import ImagePickerModal from "../../Components/ImagePickerModal";
+import DropdownModal from "../../Components/DropdownModal";
+import SuccessModal from "../../Components/SuccessModal";
 
 const categories = [
   "Cleaning",
@@ -36,11 +39,22 @@ const categories = [
   "Others",
 ];
 
+const blocks = [
+  "A Block",
+  "B Block",
+  "C Block",
+  "AI & DS Block",
+];
+
 export default function Classroom({ navigation }) {
+
+  const { user } = useContext(UserContext);
+
   const [category, setCategory] = useState("Select category");
   const [location, setLocation] = useState("Select location");
-  const [showBlockMenu, setShowBlockMenu] = useState(false);
+
   const [showCategoryMenu, setShowCategoryMenu] = useState(false);
+  const [showBlockMenu, setShowBlockMenu] = useState(false);
 
   const [title, setTitle] = useState("");
   const [roomNo, setRoomNo] = useState("");
@@ -49,11 +63,8 @@ export default function Classroom({ navigation }) {
   const [image, setImage] = useState(null);
   const [showPicker, setShowPicker] = useState(false);
 
-  const { user } = useContext(UserContext);
-
   const [submitting, setSubmitting] = useState(false);
   const [successModal, setSuccessModal] = useState(false);
-
 
   useTabHeaderTitle(navigation, "Classroom Complaints", true);
 
@@ -68,6 +79,7 @@ export default function Classroom({ navigation }) {
     return true;
   };
 
+  /* CAMERA */
   const openCamera = async () => {
     setShowPicker(false);
 
@@ -86,7 +98,7 @@ export default function Classroom({ navigation }) {
     }, 400);
   };
 
-
+  /* GALLERY */
   const openGallery = () => {
     setShowPicker(false);
 
@@ -102,8 +114,7 @@ export default function Classroom({ navigation }) {
     }, 400);
   };
 
-
-  /* 🔹 SUBMIT COMPLAINT */
+  /* SUBMIT COMPLAINT */
   const submitComplaint = async () => {
     if (
       !title ||
@@ -124,7 +135,6 @@ export default function Classroom({ navigation }) {
       image: image?.base64
         ? `data:image/jpeg;base64,${image.base64}`
         : "",
-
       status: "Pending",
       user: user._id,
     };
@@ -141,7 +151,6 @@ export default function Classroom({ navigation }) {
       if (res.ok) {
         setSuccessModal(true);
 
-        // reset form
         setTitle("");
         setCategory("Select category");
         setLocation("Select location");
@@ -151,13 +160,13 @@ export default function Classroom({ navigation }) {
       } else {
         Alert.alert("Error", "Failed to submit complaint");
       }
+
     } catch (err) {
       Alert.alert("Error", "Server error");
     } finally {
       setSubmitting(false);
     }
   };
-
 
   return (
     <ScrollView
@@ -166,7 +175,15 @@ export default function Classroom({ navigation }) {
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >
+
       <View style={styles.card}>
+
+        <View style={styles.headerRow}>
+          <View style={styles.iconBox}>
+            <Icon name="school-outline" size={22} color="#fff" />
+          </View>
+          <Text style={styles.title}>Classroom & Infrastructure</Text>
+        </View>
 
         {/* CATEGORY */}
         <Text style={styles.label}>Category *</Text>
@@ -174,35 +191,13 @@ export default function Classroom({ navigation }) {
           style={styles.inputBox}
           onPress={() => setShowCategoryMenu(true)}
         >
-          <Text
-            style={{
-              color:
-                category === "Select category" ? "#94A3B8" : "#0F172A",
-            }}
-          >
+          <Text style={{
+            color: category === "Select category" ? "#94A3B8" : "#0F172A"
+          }}>
             {category}
           </Text>
           <Icon name="chevron-down" />
         </TouchableOpacity>
-
-        {showCategoryMenu && (
-          <View style={styles.dropdownOverlay}>
-            <View style={styles.dropdown}>
-              {categories.map((item) => (
-                <TouchableOpacity
-                  key={item}
-                  style={styles.dropdownItem}
-                  onPress={() => {
-                    setCategory(item);
-                    setShowCategoryMenu(false);
-                  }}
-                >
-                  <Text style={styles.dropdownText}>{item}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-        )}
 
         {/* TITLE */}
         <Text style={styles.label}>Title *</Text>
@@ -220,34 +215,13 @@ export default function Classroom({ navigation }) {
           style={styles.inputBox}
           onPress={() => setShowBlockMenu(true)}
         >
-          <Text
-            style={{
-              color: location === "Select location" ? "#94A3B8" : "#0F172A",
-            }}
-          >
+          <Text style={{
+            color: location === "Select location" ? "#94A3B8" : "#0F172A"
+          }}>
             {location}
           </Text>
           <Icon name="chevron-down" />
         </TouchableOpacity>
-
-        {showBlockMenu && (
-          <View style={styles.dropdownOverlay}>
-            <View style={styles.dropdown}>
-              {["A Block", "B Block", "C Block", "AI & DS Block"].map((item) => (
-                <TouchableOpacity
-                  key={item}
-                  style={styles.dropdownItem}
-                  onPress={() => {
-                    setLocation(item);
-                    setShowBlockMenu(false);
-                  }}
-                >
-                  <Text style={styles.dropdownText}>{item}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-        )}
 
         {/* ROOM */}
         <Text style={styles.label}>Room no. *</Text>
@@ -263,9 +237,9 @@ export default function Classroom({ navigation }) {
         <Text style={styles.label}>Description</Text>
         <TextInput
           style={styles.textArea}
-          textAlignVertical="top"
           multiline
           value={description}
+          textAlignVertical="top"
           onChangeText={setDescription}
           placeholder="Briefly describe the issue"
           placeholderTextColor="#94A3B8"
@@ -273,6 +247,7 @@ export default function Classroom({ navigation }) {
 
         {/* IMAGE */}
         <Text style={styles.label}>Upload Photo</Text>
+
         <TouchableOpacity
           style={styles.uploadBox}
           onPress={() => setShowPicker(true)}
@@ -285,6 +260,7 @@ export default function Classroom({ navigation }) {
           ) : (
             <>
               <Image source={{ uri: image.uri }} style={styles.previewImage} />
+
               <TouchableOpacity
                 style={styles.removeBtn}
                 onPress={() => setImage(null)}
@@ -299,71 +275,56 @@ export default function Classroom({ navigation }) {
         <TouchableOpacity
           style={[
             styles.submitBtn,
-            submitting && { opacity: 0.7 },
+            submitting && { opacity: 0.7 }
           ]}
           onPress={submitComplaint}
           disabled={submitting}
         >
-          {submitting ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.submitText}>Submit Complaint</Text>
-          )}
+          {submitting
+            ? <ActivityIndicator color="#fff" />
+            : <Text style={styles.submitText}>Submit Complaint</Text>
+          }
         </TouchableOpacity>
 
       </View>
 
-      {/* IMAGE PICKER MODAL */}
-      <Modal transparent visible={showPicker} animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalBox}>
-            <TouchableOpacity style={styles.optionBtn} onPress={openCamera}>
-              <Icon name="camera-outline" size={20} />
-              <Text style={styles.optionText}>Take Photo</Text>
-            </TouchableOpacity>
+      {/* REUSABLE MODALS */}
 
-            <TouchableOpacity style={styles.optionBtn} onPress={openGallery}>
-              <Icon name="image-outline" size={20} />
-              <Text style={styles.optionText}>Choose from Gallery</Text>
-            </TouchableOpacity>
+      <ImagePickerModal
+        visible={showPicker}
+        onCamera={openCamera}
+        onGallery={openGallery}
+        onClose={() => setShowPicker(false)}
+      />
 
-            <TouchableOpacity
-              style={[styles.optionBtn, { justifyContent: "center" }]}
-              onPress={() => setShowPicker(false)}
-            >
-              <Text style={{ color: "red" }}>Cancel</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
-      
-      {/* Success MODAL */}
-      <Modal
-        transparent
+      <DropdownModal
+        visible={showCategoryMenu}
+        items={categories}
+        selected={category}
+        onSelect={(item) => {
+          setCategory(item);
+          setShowCategoryMenu(false);
+        }}
+        onClose={() => setShowCategoryMenu(false)}
+      />
+
+      <DropdownModal
+        visible={showBlockMenu}
+        items={blocks}
+        selected={location}
+        onSelect={(item) => {
+          setLocation(item);
+          setShowBlockMenu(false);
+        }}
+        onClose={() => setShowBlockMenu(false)}
+      />
+
+      <SuccessModal
         visible={successModal}
-        animationType="fade"
-        onRequestClose={() => setSuccessModal(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.successCard}>
-            <View style={styles.successIcon}>
-              <Icon name="checkmark-circle" size={64} color="#16A34A" />
-            </View>
-
-            <Text style={styles.successTitle}>Complaint Submitted</Text>
-            <Text style={styles.successSubtitle}>
-              Your complaint has been registered successfully.
-            </Text>
-
-            <TouchableOpacity
-              style={styles.successBtn}
-              onPress={() => setSuccessModal(false)}
-            >
-              <Text style={styles.successBtnText}>Done</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+        title="Complaint Submitted"
+        message="Your complaint has been registered successfully."
+        onClose={() => setSuccessModal(false)}
+      />
 
     </ScrollView>
   );
@@ -396,11 +357,28 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E2E8F0",
   },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 20,
+  },
+
+  iconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: "#4F7DF3",
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 12,
+  },
+
   title: {
     fontSize: 22,
     fontWeight: "700",
-    marginBottom: 16,
+    color: "#0F172A",
   },
+
   label: {
     fontSize: 14,
     fontWeight: "600",
@@ -461,39 +439,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
 
-
-  dropdownOverlay: {
-    position: "absolute",
-    top: 0,
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: "rgba(0,0,0,0.2)",
-    justifyContent: "center",
-    alignItems: "center",
-    zIndex: 10,
-  },
-
-  dropdown: {
-    width: "80%",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 14,
-    paddingVertical: 8,
-  },
-
-  dropdownItem: {
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-
-  dropdownText: {
-    fontSize: 16,
-    color: "#0F172A",
-  },
-
   previewImage: {
     position: "absolute",
     top: 0,
@@ -513,70 +458,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  modalBox: {
-    backgroundColor: "#fff",
-    width: "80%",
-    borderRadius: 12,
-    padding: 16,
-  },
-
-  optionBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingVertical: 12,
-  },
-
-  optionText: {
-    fontSize: 16,
-  },
-
-  successCard: {
-    backgroundColor: "#fff",
-    borderRadius: 18,
-    padding: 24,
-    alignItems: "center",
-    width: "85%",
-  },
-
-  successIcon: {
-    marginBottom: 12,
-  },
-
-  successTitle: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: "#0F172A",
-    marginBottom: 6,
-  },
-
-  successSubtitle: {
-    fontSize: 14,
-    color: "#64748B",
-    textAlign: "center",
-    marginBottom: 20,
-  },
-
-  successBtn: {
-    backgroundColor: "#2563EB",
-    borderRadius: 14,
-    paddingVertical: 12,
-    paddingHorizontal: 32,
-  },
-
-  successBtnText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-
 
 });

@@ -18,7 +18,9 @@ import { BASE_URL } from "../../config/api";
 import { useContext } from "react";
 import { UserContext } from "../../context/UserContext";
 import useTabHeaderTitle from '../../Components/useTabHeaderTitle'
-
+import ImagePickerModal from "../../Components/ImagePickerModal";
+import DropdownModal from "../../Components/DropdownModal";
+import SuccessModal from "../../Components/SuccessModal";
 
 const harassmentTypes = [
   "Ragging",
@@ -188,6 +190,7 @@ ${description}
       contentContainerStyle={{ paddingBottom: 40 }}
       showsVerticalScrollIndicator={false}
     >
+
       <View style={styles.card}>
 
         {/* HEADER */}
@@ -195,16 +198,12 @@ ${description}
           <View style={styles.iconBox}>
             <Icon name="alert-circle-outline" size={22} color="#fff" />
           </View>
-          <View>
-            <Text style={styles.title}>Harassment / Ragging Complaint</Text>
-            <Text style={styles.subtitle}>
-              Report any form of harassment or bullying
-            </Text>
-          </View>
+          <Text style={styles.title}>Harassment / Ragging</Text>
         </View>
 
         {/* TYPE */}
         <Text style={styles.label}>Type of Harassment *</Text>
+
         <TouchableOpacity
           style={styles.inputBox}
           onPress={() => setShowTypeMenu(true)}
@@ -212,18 +211,22 @@ ${description}
           <Text style={type === "Select type" ? styles.placeholder : styles.text}>
             {type}
           </Text>
+
           <Icon name="chevron-down" />
         </TouchableOpacity>
 
         {/* ACCUSED SECTION */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Details of Accused (if known)</Text>
+
+          <Text style={styles.sectionTitle}>
+            Details of Accused (if known)
+          </Text>
 
           <Text style={styles.label}>Accused Person Type</Text>
+
           <TouchableOpacity
             style={styles.inputBox}
             onPress={() => setShowAccusedMenu(true)}
-
           >
             <Text
               style={
@@ -234,10 +237,12 @@ ${description}
             >
               {accusedType}
             </Text>
+
             <Icon name="chevron-down" />
           </TouchableOpacity>
 
           <Text style={styles.label}>Name (if known)</Text>
+
           <TextInput
             style={styles.inputBox}
             value={name}
@@ -247,6 +252,7 @@ ${description}
           />
 
           <Text style={styles.label}>Department / Other Details</Text>
+
           <TextInput
             style={styles.inputBox}
             value={department}
@@ -254,35 +260,53 @@ ${description}
             placeholder="Details of the accused person"
             placeholderTextColor="#94A3B8"
           />
+
         </View>
 
         {/* INCIDENT DETAILS */}
         <Text style={styles.label}>Date of Incident *</Text>
-        <TextInput style={styles.inputBox} value={date} onChangeText={setDate} placeholder="dd/mm/yyyy" placeholderTextColor="#94A3B8" />
+
+        <TextInput
+          style={styles.inputBox}
+          value={date}
+          onChangeText={setDate}
+          placeholder="dd/mm/yyyy"
+          placeholderTextColor="#94A3B8"
+        />
 
         <Text style={styles.label}>Time of Incident</Text>
-        <TextInput style={styles.inputBox} value={time} onChangeText={setTime} placeholder="__:__" placeholderTextColor="#94A3B8" />
+
+        <TextInput
+          style={styles.inputBox}
+          value={time}
+          onChangeText={setTime}
+          placeholder="__:__"
+          placeholderTextColor="#94A3B8"
+        />
 
         <Text style={styles.label}>Location</Text>
+
         <TextInput
           style={styles.inputBox}
           value={location}
           onChangeText={setLocation}
-          placeholder="e.g., Block A Corridor, Canteen"
+          placeholder="e.g., Block A Corridor"
           placeholderTextColor="#94A3B8"
         />
 
         <Text style={styles.label}>Describe the Incident *</Text>
+
         <TextInput
           style={styles.textArea}
           multiline
           value={description}
           onChangeText={setDescription}
-          placeholder="Please provide a detailed description of what happened..."
+          placeholder="Please provide a detailed description..."
           placeholderTextColor="#94A3B8"
         />
 
         <Text style={styles.label}>Witnesses (if any)</Text>
+
         <TextInput
           style={styles.textArea}
           multiline
@@ -292,22 +316,22 @@ ${description}
           placeholderTextColor="#94A3B8"
         />
 
-        {/* 📸 IMAGE UPLOAD */}
-        <Text style={styles.label}>Upload Evidence (if any)</Text>
+        {/* IMAGE */}
+        <Text style={styles.label}>Upload Evidence</Text>
+
         <TouchableOpacity
           style={styles.uploadBox}
           onPress={() => setShowPicker(true)}
-          activeOpacity={0.8}
         >
           {!image ? (
             <>
               <Icon name="cloud-upload-outline" size={30} color="#64748B" />
               <Text style={styles.uploadText}>Tap to upload</Text>
-
             </>
           ) : (
             <>
               <Image source={{ uri: image.uri }} style={styles.previewImage} />
+
               <TouchableOpacity
                 style={styles.removeBtn}
                 onPress={() => setImage(null)}
@@ -318,7 +342,6 @@ ${description}
           )}
         </TouchableOpacity>
 
-
         {/* SUBMIT */}
         <TouchableOpacity
           style={[
@@ -328,97 +351,53 @@ ${description}
           onPress={submitComplaint}
           disabled={submitting}
         >
-          {submitting ? (
-            <ActivityIndicator color="#fff" />
-
-          ) : (
-            <Text style={styles.submitText}>Submit Complaint</Text>
-          )}
+          {submitting
+            ? <ActivityIndicator color="#fff" />
+            : <Text style={styles.submitText}>Submit Complaint</Text>
+          }
         </TouchableOpacity>
 
       </View>
 
-      {/* PICKER MODAL */}
-      <Modal transparent visible={showPicker} animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalBox}>
-            <TouchableOpacity style={styles.optionBtn} onPress={openCamera}>
-              <Icon name="camera-outline" size={20} />
-              <Text style={styles.optionText}>Take Photo</Text>
-            </TouchableOpacity>
+      {/* REUSABLE MODALS */}
 
-            <TouchableOpacity style={styles.optionBtn} onPress={openGallery}>
-              <Icon name="image-outline" size={20} />
-              <Text style={styles.optionText}>Choose from Gallery</Text>
-            </TouchableOpacity>
+      <ImagePickerModal
+        visible={showPicker}
+        onCamera={openCamera}
+        onGallery={openGallery}
+        onClose={() => setShowPicker(false)}
+      />
 
-            <TouchableOpacity
-              style={[styles.optionBtn, { justifyContent: "center" }]}
-              onPress={() => setShowPicker(false)}
-            >
-              <Text style={{ color: "red" }}>Cancel</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      <DropdownModal
+        visible={showTypeMenu}
+        items={harassmentTypes}
+        selected={type}
+        onSelect={(item) => {
+          setType(item);
+          setShowTypeMenu(false);
+        }}
+        onClose={() => setShowTypeMenu(false)}
+      />
 
-      <Modal
-        transparent
+      <DropdownModal
+        visible={showAccusedMenu}
+        items={accusedTypes}
+        selected={accusedType}
+        onSelect={(item) => {
+          setAccusedType(item);
+          setShowAccusedMenu(false);
+        }}
+        onClose={() => setShowAccusedMenu(false)}
+      />
+
+      <SuccessModal
         visible={successModal}
-        animationType="fade"
-        onRequestClose={() => setSuccessModal(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.successCard}>
-            <Icon name="checkmark-circle" size={64} color="#16A34A" />
+        title="Complaint Submitted"
+        message="Your harassment complaint has been registered successfully."
+        onClose={() => setSuccessModal(false)}
+      />
 
-            <Text style={styles.successTitle}>Complaint Submitted</Text>
-            <Text style={styles.successSubtitle}>
-              Your harassment complaint has been registered successfully.
-            </Text>
-
-            <TouchableOpacity
-              style={styles.successBtn}
-              onPress={() => setSuccessModal(false)}
-            >
-              <Text style={styles.successBtnText}>Done</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
-
-
-      {/* TYPE MODALS */}
-      <Modal transparent visible={showTypeMenu}>
-        <Dropdown data={harassmentTypes} onSelect={setType} close={setShowTypeMenu} />
-      </Modal>
-
-      <Modal transparent visible={showAccusedMenu}>
-        <Dropdown data={accusedTypes} onSelect={setAccusedType} close={setShowAccusedMenu} />
-      </Modal>
     </ScrollView>
-  );
-}
-
-/* DROPDOWN */
-function Dropdown({ data, onSelect, close }) {
-  return (
-    <View style={styles.dropdownOverlay}>
-      <View style={styles.dropdown}>
-        {data.map((item) => (
-          <TouchableOpacity
-            key={item}
-            style={styles.dropdownItem}
-            onPress={() => {
-              onSelect(item);
-              close(false);
-            }}
-          >
-            <Text style={styles.dropdownText}>{item}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-    </View>
   );
 }
 
@@ -453,29 +432,27 @@ const styles = StyleSheet.create({
 
   headerRow: {
     flexDirection: "row",
-    gap: 12,
-    marginBottom: 16,
+    alignItems: "center",
+    marginBottom: 20,
   },
 
   iconBox: {
-    width: 42,
-    height: 42,
+    width: 44,
+    height: 44,
     borderRadius: 12,
-    backgroundColor: "#EF4444",
+    backgroundColor: "#E2554F",
     alignItems: "center",
     justifyContent: "center",
+    marginRight: 12,
   },
 
   title: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: "700",
+    color: "#0F172A",
   },
 
-  subtitle: {
-    fontSize: 14,
-    color: "#64748B",
-    marginTop: 2,
-  },
+  
 
   label: {
     fontSize: 14,
@@ -601,89 +578,6 @@ const styles = StyleSheet.create({
     color: "#0F172A",
   },
 
-  dropdownOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.3)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  dropdown: {
-    width: "80%",
-    backgroundColor: "#fff",
-    borderRadius: 14,
-  },
-
-  dropdownItem: {
-    padding: 14,
-  },
-
-  dropdownText: {
-    fontSize: 15,
-  },
-
-  modalOverlay: {
-    flex: 1,                         // ✅ REQUIRED
-    backgroundColor: "rgba(0,0,0,0.4)",
-    justifyContent: "center",         // ✅ CENTER VERTICALLY
-    alignItems: "center",             // ✅ CENTER HORIZONTALLY
-  },
-
-  modalBox: {
-    backgroundColor: "#FFFFFF",
-    width: "80%",
-    borderRadius: 14,
-    padding: 16,
-    elevation: 5,                     // Android shadow
-  },
-
-  optionBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingVertical: 14,
-  },
-
-  optionText: {
-    fontSize: 16,
-    color: "#0F172A",
-  },
-
-  successCard: {
-    backgroundColor: "#fff",
-    borderRadius: 18,
-    padding: 24,
-    alignItems: "center",
-    width: "85%",
-  },
-
-  successTitle: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: "#0F172A",
-    marginTop: 10,
-    marginBottom: 6,
-  },
-
-  successSubtitle: {
-    fontSize: 14,
-    color: "#64748B",
-    textAlign: "center",
-    marginBottom: 20,
-  },
-
-  successBtn: {
-    backgroundColor: "#2563EB",
-    borderRadius: 14,
-    paddingVertical: 12,
-    paddingHorizontal: 32,
-  },
-
-  successBtnText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "600",
-  },
 
 
 });

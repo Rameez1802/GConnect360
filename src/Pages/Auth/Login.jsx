@@ -75,7 +75,7 @@ export default function Login({ navigation }) {
       {/* Top Header */}
       <View style={styles.topSection}>
         <Icon name="school-outline" size={60} color="#fff" />
-        <Text style={styles.appName}>EduLink360</Text>
+        <Text style={styles.appName}>CampusConnect</Text>
       </View>
 
       {/* Login Card */}

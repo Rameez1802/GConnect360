@@ -18,6 +18,9 @@ import { BASE_URL } from "../../config/api";
 import { useContext } from "react";
 import { UserContext } from "../../context/UserContext";
 import useTabHeaderTitle from '../../Components/useTabHeaderTitle'
+import ImagePickerModal from "../../Components/ImagePickerModal";
+import DropdownModal from "../../Components/DropdownModal";
+import SuccessModal from "../../Components/SuccessModal";
 
 
 const categories = [
@@ -29,7 +32,7 @@ const categories = [
 ];
 
 export default function General({ navigation }) {
-  const [category, setCategory] = useState("Campus Cleanliness");
+  const [category, setCategory] = useState("Select category");
   const [showCategoryMenu, setShowCategoryMenu] = useState(false);
 
   const [location, setLocation] = useState("");
@@ -48,17 +51,17 @@ export default function General({ navigation }) {
   useTabHeaderTitle(navigation, "General Complaints", true);
 
 
-    /* CAMERA PERMISSION */
-    const requestCameraPermission = async () => {
-      if (Platform.OS === "android") {
-        const granted = await PermissionsAndroid.request(
-          PermissionsAndroid.PERMISSIONS.CAMERA
-        );
-        return granted === PermissionsAndroid.RESULTS.GRANTED;
-      }
-      return true;
-    };
-  
+  /* CAMERA PERMISSION */
+  const requestCameraPermission = async () => {
+    if (Platform.OS === "android") {
+      const granted = await PermissionsAndroid.request(
+        PermissionsAndroid.PERMISSIONS.CAMERA
+      );
+      return granted === PermissionsAndroid.RESULTS.GRANTED;
+    }
+    return true;
+  };
+
   /* 📸 IMAGE PICKERS */
   const openCamera = async () => {
     setShowPicker(false);
@@ -157,13 +160,17 @@ export default function General({ navigation }) {
         </View>
 
         {/* CATEGORY */}
-        <Text style={styles.label}>Complaint Category *</Text>
+        <Text style={styles.label}>Category *</Text>
         <TouchableOpacity
           style={styles.inputBox}
           onPress={() => setShowCategoryMenu(true)}
         >
-          <Text style={styles.inputText}>{category}</Text>
-          <Icon name="chevron-down" size={18} color="#64748B" />
+          <Text style={{
+            color: category === "Select category" ? "#94A3B8" : "#0F172A"
+          }}>
+            {category}
+          </Text>
+          <Icon name="chevron-down" />
         </TouchableOpacity>
 
         {/* LOCATION */}
@@ -193,6 +200,7 @@ export default function General({ navigation }) {
           placeholder="Provide detailed information about the issue..."
           placeholderTextColor="#94A3B8"
           multiline
+          textAlignVertical="top"
           value={description}
           onChangeText={setDescription}
         />
@@ -241,88 +249,32 @@ export default function General({ navigation }) {
 
       </View>
 
-      {/* IMAGE PICKER MODAL */}
-      <Modal transparent visible={showPicker} animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalBox}>
-            <TouchableOpacity style={styles.optionBtn} onPress={openCamera}>
-              <Icon name="camera-outline" size={20} />
-              <Text style={styles.optionText}>Take Photo</Text>
-            </TouchableOpacity>
+      {/* REUSABLE MODALS */}
 
-            <TouchableOpacity style={styles.optionBtn} onPress={openGallery}>
-              <Icon name="image-outline" size={20} />
-              <Text style={styles.optionText}>Choose from Gallery</Text>
-            </TouchableOpacity>
+      <ImagePickerModal
+        visible={showPicker}
+        onCamera={openCamera}
+        onGallery={openGallery}
+        onClose={() => setShowPicker(false)}
+      />
 
-            <TouchableOpacity
-              style={[styles.optionBtn, { justifyContent: "center" }]}
-              onPress={() => setShowPicker(false)}
-            >
-              <Text style={{ color: "red" }}>Cancel</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      <DropdownModal
+        visible={showCategoryMenu}
+        items={categories}
+        selected={category}
+        onSelect={(item) => {
+          setCategory(item);
+          setShowCategoryMenu(false);
+        }}
+        onClose={() => setShowCategoryMenu(false)}
+      />
 
-      {/* CATEGORY DROPDOWN */}
-      <Modal transparent visible={showCategoryMenu} animationType="fade">
-        <TouchableOpacity
-          style={styles.overlay}
-          activeOpacity={1}
-          onPress={() => setShowCategoryMenu(false)}
-        >
-          <View style={styles.dropdown}>
-            {categories.map((item) => (
-              <TouchableOpacity
-                key={item}
-                style={styles.dropdownItem}
-                onPress={() => {
-                  setCategory(item);
-                  setShowCategoryMenu(false);
-                }}
-              >
-                <Text
-                  style={[
-                    styles.dropdownText,
-                    item === category && styles.activeText,
-                  ]}
-                >
-                  {item}
-                </Text>
-                {item === category && (
-                  <Icon name="checkmark" size={18} color="#2563EB" />
-                )}
-              </TouchableOpacity>
-            ))}
-          </View>
-        </TouchableOpacity>
-      </Modal>
-
-      <Modal
-        transparent
+      <SuccessModal
         visible={successModal}
-        animationType="fade"
-        onRequestClose={() => setSuccessModal(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.successCard}>
-            <Icon name="checkmark-circle" size={64} color="#16A34A" />
-
-            <Text style={styles.successTitle}>Complaint Submitted</Text>
-            <Text style={styles.successSubtitle}>
-              Your complaint has been registered successfully.
-            </Text>
-
-            <TouchableOpacity
-              style={styles.successBtn}
-              onPress={() => setSuccessModal(false)}
-            >
-              <Text style={styles.successBtnText}>Done</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+        title="Complaint Submitted"
+        message="Your complaint has been registered successfully."
+        onClose={() => setSuccessModal(false)}
+      />
 
     </ScrollView>
   );
@@ -375,13 +327,12 @@ const styles = StyleSheet.create({
 
   inputBox: {
     borderWidth: 1,
-    borderColor: "#CBD5E1",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 14,
+    borderColor: "#c9cfd7ff",
+    backgroundColor: "#F8FAFC",
+    borderRadius: 12,
     padding: 14,
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
     marginBottom: 16,
   },
 
@@ -393,10 +344,10 @@ const styles = StyleSheet.create({
   textArea: {
     borderWidth: 1,
     borderColor: "#CBD5E1",
+    backgroundColor: "#F8FAFC",
     borderRadius: 14,
     padding: 14,
     height: 120,
-    textAlignVertical: "top",
     fontSize: 14,
     color: "#0F172A",
     marginBottom: 16,
@@ -459,101 +410,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "600",
   },
-
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.3)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  dropdown: {
-    width: "85%",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 14,
-    paddingVertical: 8,
-  },
-
-  dropdownItem: {
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-
-  dropdownText: {
-    fontSize: 16,
-    color: "#0F172A",
-  },
-
-  activeText: {
-    fontWeight: "700",
-    color: "#2563EB",
-  },
-
-  modalOverlay: {
-    flex: 1,                         // ✅ REQUIRED
-    backgroundColor: "rgba(0,0,0,0.4)",
-    justifyContent: "center",         // ✅ CENTER VERTICALLY
-    alignItems: "center",             // ✅ CENTER HORIZONTALLY
-  },
-
-  modalBox: {
-    backgroundColor: "#FFFFFF",
-    width: "80%",
-    borderRadius: 14,
-    padding: 16,
-    elevation: 5,                     // Android shadow
-  },
-
-  optionBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingVertical: 14,
-  },
-
-  optionText: {
-    fontSize: 16,
-    color: "#0F172A",
-  },
-
-  successCard: {
-    backgroundColor: "#fff",
-    borderRadius: 18,
-    padding: 24,
-    alignItems: "center",
-    width: "85%",
-  },
-
-  successTitle: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: "#0F172A",
-    marginTop: 10,
-    marginBottom: 6,
-  },
-
-  successSubtitle: {
-    fontSize: 14,
-    color: "#64748B",
-    textAlign: "center",
-    marginBottom: 20,
-  },
-
-  successBtn: {
-    backgroundColor: "#2563EB",
-    borderRadius: 14,
-    paddingVertical: 12,
-    paddingHorizontal: 32,
-  },
-
-  successBtnText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-
 
 });

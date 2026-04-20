@@ -104,7 +104,7 @@ export default function SignUp({ navigation }) {
             {/* Top Header */}
             <View style={styles.topSection}>
                 <Icon name="person-add-outline" size={60} color="#fff" />
-                <Text style={styles.appName}>EduLink360</Text>
+                <Text style={styles.appName}>CampusConnect</Text>
             </View>
 
             {/* White Card */}

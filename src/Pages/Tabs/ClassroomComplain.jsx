@@ -139,7 +139,7 @@ export default function ClassroomComplain({ navigation }) {
 
             {/* RECENT ACTIVITY */}
             <View style={styles.activityCard}>
-                <Text style={styles.recentTitle}>Recent Activity</Text>
+                <Text style={styles.recentTitle}>Recent Complaints</Text>
 
                 {loading ? (
                     <View style={styles.loaderRecent}>
