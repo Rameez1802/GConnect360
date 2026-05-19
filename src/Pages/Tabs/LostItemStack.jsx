@@ -4,8 +4,7 @@ import LostItem from './LostItem';
 import ReportLost from '../LostItem/ReportLost'
 import ViewFound from '../LostItem/ViewFound'
 import ViewLost from '../LostItem/ViewLost'
-import { View, TouchableOpacity } from "react-native";
-import Icon from "react-native-vector-icons/Ionicons";
+
 
 
 const Stack = createNativeStackNavigator();

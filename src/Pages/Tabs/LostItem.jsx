@@ -20,7 +20,7 @@ export default function LostItems({ navigation }) {
   const [refreshing, setRefreshing] = useState(false);
 
 
-  useTabHeaderTitle(navigation, "Lost & Found Items",false);
+  useTabHeaderTitle(navigation, "Lost & Found",false);
 
   /* 🔥 FETCH EVERY TIME SCREEN OPENS */
   useEffect(() => {
@@ -223,7 +223,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#F8FAFC",
     paddingHorizontal: 16,
     paddingTop: 15,
-
   },
 
   statCard: {

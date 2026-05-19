@@ -5,18 +5,17 @@ import ClassroomStack from "./src/Pages/Tabs/ClassroomStack";
 import LostItemStack from "./src/Pages/Tabs/LostItemStack";
 import Settings from "./src/Pages/Tabs/Settings";
 import TabPill from "./TabPill";
-import Parking from "./src/Pages/Tabs/Parking";
+import ParkingStack from "./src/Pages/Tabs/ParkingStack";
 
 
 const Tab = createBottomTabNavigator();
-
 
 export default function AppTabs() {
     return (
         <Tab.Navigator
             screenOptions={{
-                headerStyle: { height: 100},
-                headerTitleAlign:"center",
+                headerStyle: { height: 100 },
+                headerTitleAlign: "center",
                 tabBarShowLabel: false,
                 tabBarStyle: { height: 90, paddingTop: 20 },
             }}
@@ -93,18 +92,44 @@ export default function AppTabs() {
             />
 
             {/* Parking */}
+            {/* Parking */}
             <Tab.Screen
-                name="Search Vehicle"
-                component={Parking}
-                options={() => ({
-                    tabBarIcon: ({ focused }) => (
-                        <TabPill
-                            focused={focused}
-                            icon="car-outline"
-                            label="Parking"
-                        />
-                    ),
-                })}
+                name="Parking"
+                component={ParkingStack}
+
+                options={({ route }) => {
+
+                    const routeName =
+                        getFocusedRouteNameFromRoute(route)
+                        ?? "ParkingHome";
+
+                    const hideTabBar =
+                        routeName !== "ParkingHome";
+
+                    return {
+
+                        headerShown: true,
+
+                        headerTitle: "Parking",
+
+                        headerLeft: null,
+
+                        tabBarStyle: hideTabBar
+                            ? { display: "none" }
+                            : {
+                                height: 90,
+                                paddingTop: 20,
+                            },
+
+                        tabBarIcon: ({ focused }) => (
+                            <TabPill
+                                focused={focused}
+                                icon="car-outline"
+                                label="Parking"
+                            />
+                        ),
+                    };
+                }}
             />
 
             {/* SETTINGS */}

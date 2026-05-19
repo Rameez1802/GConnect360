@@ -1,179 +1,380 @@
-import React, { useState } from "react";
+import React, {
+  useState,
+  useEffect,
+} from "react";
+
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
+  ScrollView,
   TextInput,
   ActivityIndicator,
-  Linking,
-  Alert,
+  RefreshControl,
+
 } from "react-native";
+
 import Icon from "react-native-vector-icons/Ionicons";
+
 import { BASE_URL } from "../../config/api";
-import useTabHeaderTitle from '../../Components/useTabHeaderTitle'
-import { useFocusEffect } from "@react-navigation/native";
-import { useCallback } from "react";
 
+import useTabHeaderTitle from "../../Components/useTabHeaderTitle";
 
+export default function Parking({
+  navigation,
+}) {
 
-export default function Parking({ navigation }) {
-  const [vehicleNumber, setVehicleNumber] = useState("");
-  const [vehicle, setVehicle] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-
-  useTabHeaderTitle(navigation, "Search Vehicle", true);
-
-  useFocusEffect(
-    useCallback(() => {
-      return () => {
-        setVehicle(null);
-        setVehicleNumber("");
-        setError("");
-      };
-    }, [])
+  useTabHeaderTitle(
+    navigation,
+    "Parking",
+    false
   );
 
+  /* VEHICLE SEARCH */
+  const [vehicleNumber, setVehicleNumber] =
+    useState("");
 
-  const makeCall = (phone) => {
-    if (!phone) return;
+  const [loading, setLoading] =
+    useState(false);
 
-    Alert.alert(
-      "Call Vehicle Owner",
-      `Call ${phone}?`,
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "Call", onPress: () => Linking.openURL(`tel:${phone}`) },
-      ]
-    );
-  };
+  const [error, setError] =
+    useState("");
 
-  const searchVehicle = async () => {
-    if (!vehicleNumber.trim()) {
-      setVehicle(null);
-      setError("Enter vehicle number");
-      return;
-    }
+  /* PARKING AREAS */
+  const [parkingAreas, setParkingAreas] =
+    useState([]);
 
+  const [areasLoading, setAreasLoading] =
+    useState(true);
+
+  const [refreshing, setRefreshing] =
+    useState(false);
+
+  /* FETCH AREAS */
+  useEffect(() => {
+    fetchParkingAreas();
+  }, []);
+
+  const fetchParkingAreas =
+    async () => {
+
+      try {
+
+        if (!refreshing) {
+          setAreasLoading(true);
+        }
+
+        const res = await fetch(
+          `${BASE_URL}/parking/areas`
+        );
+
+        const data =
+          await res.json();
+
+        setParkingAreas(data);
+
+      } catch (err) {
+
+        console.log(err);
+
+      } finally {
+
+        setAreasLoading(false);
+      }
+    };
+
+  const onRefresh = async () => {
 
     try {
-      setLoading(true);
-      setError("");
-      setVehicle(null);
 
-      const res = await fetch(
-        `${BASE_URL}/vehicles/search?vehicleNumber=${vehicleNumber.trim()}`
-      );
+      setRefreshing(true);
 
-      if (!res.ok) throw new Error();
+      await fetchParkingAreas();
 
-      const data = await res.json();
-      setVehicle(data);
-    } catch {
-      setError("Vehicle not found in database");
     } finally {
-      setLoading(false);
+
+      setRefreshing(false);
     }
   };
 
-  return (
-    <View style={styles.container}>
-      {/* SEARCH CARD */}
-      <View style={styles.card}>
-        <View style={styles.headerRow}>
-          <View style={styles.iconBox}>
-            <Icon name="car-outline" size={26} color="#fff" />
-          </View>
-          <Text style={styles.title}>Parking & Vehicles</Text>
-        </View>
+  /* SEARCH VEHICLE */
+  const searchVehicle =
+    async () => {
 
-        <Text style={styles.searchLabel}>Search Vehicle by Number</Text>
+      if (!vehicleNumber.trim()) {
+
+        setError(
+          "Enter vehicle number"
+        );
+
+        return;
+      }
+
+      try {
+
+        setLoading(true);
+
+        setError("");
+
+        const res = await fetch(
+          `${BASE_URL}/vehicles/search?vehicleNumber=${vehicleNumber.trim()}`
+        );
+
+        if (!res.ok)
+          throw new Error();
+
+        const data =
+          await res.json();
+
+        navigation.navigate(
+          "VehicleDetails",
+          {
+            vehicle: data,
+          }
+        );
+
+      } catch {
+
+        setError(
+          "Vehicle not found"
+        );
+
+      } finally {
+
+        setLoading(false);
+      }
+    };
+
+  /* LOADING */
+  if (areasLoading) {
+    return (
+      <View style={styles.loader}>
+        <ActivityIndicator
+          size="large"
+          color="#2563EB"
+        />
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView
+      style={styles.container}
+      showsVerticalScrollIndicator={
+        false
+      }
+      contentContainerStyle={{
+        paddingBottom: 30,
+    }}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          colors={["#2563EB"]}
+        />
+      }
+    >
+
+      {/* SEARCH CARD */}
+      <View style={styles.searchCard}>
+
+        <View style={styles.headerRow}>
+
+          <View style={styles.iconBox}>
+            <Icon
+              name="search-outline"
+              size={24}
+              color="#fff"
+            />
+          </View>
+
+          <Text style={styles.cardTitle}>
+            Search Vehicle
+          </Text>
+
+        </View>
 
         <TextInput
           style={styles.input}
-          placeholder="Enter vehicle number"
+          placeholder="Enter Vehicle Number"
           placeholderTextColor="#94A3B8"
           value={vehicleNumber}
-          onChangeText={(t) => {
-            const value = t.toUpperCase();
-            setVehicleNumber(value);
-
-            if (value.trim() === "") {
-              setVehicle(null);
-              setError("");
-            }
-          }}
-
+          onChangeText={(t) =>
+            setVehicleNumber(
+              t.toUpperCase()
+            )
+          }
         />
 
-        <TouchableOpacity style={styles.searchBtn} onPress={searchVehicle}>
-          <Icon name="search-outline" size={18} color="#fff" />
-          <Text style={styles.searchText}>Search</Text>
+        <TouchableOpacity
+          style={styles.searchBtn}
+          onPress={searchVehicle}
+        >
+
+          <Icon
+            name="search-outline"
+            size={18}
+            color="#fff"
+          />
+
+          <Text style={styles.searchText}>
+            Search
+          </Text>
+
         </TouchableOpacity>
+
+        {loading && (
+          <ActivityIndicator
+            size="small"
+            color="#2563EB"
+            style={{
+              marginTop: 12,
+            }}
+          />
+        )}
+
+        {error !== "" && (
+          <Text style={styles.errorText}>
+            {error}
+          </Text>
+        )}
+
       </View>
 
-      {/* LOADING */}
-      {loading && (
-        <ActivityIndicator size="large" color="#2563EB" style={{ marginTop: 20 }} />
-      )}
+      {/* PARKING AREAS */}
+      <Text style={styles.heading}>
+        Parking Areas
+      </Text>
 
-      {/* ERROR */}
-      {error !== "" && <Text style={styles.errorText}>{error}</Text>}
+      {parkingAreas.map((area) => (
 
-      {/* VEHICLE DETAILS */}
-      {vehicle && (
-        <View style={styles.detailsCard}>
-          <Text style={styles.detailsTitle}>Vehicle Details</Text>
+        <View
+          key={area._id}
+          style={styles.card}
+        >
 
-          <DetailRow label="Vehicle Number" value={vehicle.vehicleNumber} />
-          <DetailRow label="Owner Name" value={vehicle.ownerName} />
-          <DetailRow label="Owner Type" value={vehicle.ownerType} />
-          <DetailRow label="Vehicle Type" value={vehicle.vehicleType} />
-          <DetailRow label="Vehicle Brand" value={vehicle.vehicleBrand} />
+          {/* TOP */}
+          <View style={styles.cardTop}>
 
-          {/* 📞 CONTACT ROW */}
-          <View style={styles.contactRow}>
-            <View>
-              <Text style={styles.rowLabel}>Contact Number</Text>
-              <Text style={styles.rowValue}>{vehicle.contactNumber}</Text>
+            <View style={styles.parkingIcon}>
+              <Icon
+                name="car-outline"
+                size={24}
+                color="#2563EB"
+              />
             </View>
 
-            <TouchableOpacity
-              style={styles.callBtn}
-              onPress={() => makeCall(vehicle.contactNumber)}
-            >
-              <Icon name="call-outline" size={22} color="#fff" />
-            </TouchableOpacity>
+            <View style={{ flex: 1 }}>
+
+              <Text style={styles.title}>
+                {area.name}
+              </Text>
+
+              <Text style={styles.subtitle}>
+                {area.available} / {area.total} Slots Available
+              </Text>
+
+            </View>
+
+            <View style={styles.statusBox}>
+
+              <Text style={styles.available}>
+                {area.available}
+              </Text>
+
+              <Text style={styles.label}>
+                Free
+              </Text>
+
+            </View>
+
           </View>
 
-          <DetailRow label="Address" value={vehicle.address} />
+          {/* BUTTONS */}
+          <View style={styles.buttonRow}>
+
+            {/* VIEW SLOTS */}
+            <TouchableOpacity
+              style={styles.slotBtn}
+              onPress={() =>
+                navigation.navigate(
+                  "ParkingSlots",
+                  { area }
+                )
+              }
+            >
+
+              <Icon
+                name="grid-outline"
+                size={18}
+                color="#2563EB"
+              />
+
+              <Text style={styles.slotBtnText}>
+                View Slots
+              </Text>
+
+            </TouchableOpacity>
+
+            {/* VIEW MAP */}
+            <TouchableOpacity
+              style={styles.mapBtn}
+              onPress={() =>
+                navigation.navigate(
+                  "ParkingMap",
+                  { area }
+                )
+              }
+            >
+
+              <Icon
+                name="map-outline"
+                size={18}
+                color="#fff"
+              />
+
+              <Text style={styles.mapBtnText}>
+                View Map
+              </Text>
+
+            </TouchableOpacity>
+
+          </View>
+
         </View>
-      )}
-    </View>
+      ))}
+    </ScrollView>
   );
 }
 
-/* 🔹 NORMAL DETAIL ROW */
-const DetailRow = ({ label, value }) => (
-  <View style={styles.row}>
-    <Text style={styles.rowLabel}>{label}</Text>
-    <Text style={styles.rowValue}>{value || "-"}</Text>
-  </View>
-);
-
-
 const styles = StyleSheet.create({
+
+  loader: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
   container: {
     flex: 1,
     backgroundColor: "#F8FAFC",
     padding: 16,
   },
 
-  card: {
+  heading: {
+    fontSize: 20,
+    fontWeight: "700",
+    marginBottom: 16,
+    color: "#0F172A",
+  },
+
+  /* SEARCH */
+  searchCard: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 18,
+    borderRadius: 20,
     padding: 16,
+    marginBottom: 24,
     borderWidth: 1,
     borderColor: "#E2E8F0",
   },
@@ -181,40 +382,33 @@ const styles = StyleSheet.create({
   headerRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 18,
+    marginBottom: 14,
   },
 
   iconBox: {
-    width: 46,
-    height: 46,
+    width: 48,
+    height: 48,
     borderRadius: 14,
-    backgroundColor: "#5DBB83",
+    backgroundColor: "#2563EB",
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 12,
+    marginRight: 14,
   },
 
-  title: {
-    fontSize: 20,
+  cardTitle: {
+    fontSize: 18,
     fontWeight: "700",
     color: "#0F172A",
   },
 
-  searchLabel: {
-    fontSize: 16,
-    fontWeight: "600",
-    marginBottom: 8,
-  },
-
   input: {
-    height: 48,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 12,
+    height: 50,
     borderWidth: 1,
     borderColor: "#E2E8F0",
+    borderRadius: 14,
     paddingHorizontal: 14,
-    fontSize: 15,
-    marginBottom: 12,
+    marginBottom: 14,
+    backgroundColor: "#fff",
   },
 
   searchBtn: {
@@ -222,73 +416,118 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "#2563EB",
-    height: 48,
-    borderRadius: 12,
+    height: 50,
+    borderRadius: 14,
   },
 
   searchText: {
-    color: "#FFFFFF",
-    fontSize: 15,
+    color: "#fff",
     fontWeight: "600",
     marginLeft: 6,
   },
 
   errorText: {
-    marginTop: 16,
     color: "#DC2626",
-    fontWeight: "600",
+    marginTop: 10,
     textAlign: "center",
+    fontWeight: "600",
   },
 
-  detailsCard: {
-    marginTop: 20,
+  /* CARD */
+  card: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 18,
+    borderRadius: 20,
     padding: 16,
+    marginBottom: 10,
     borderWidth: 1,
     borderColor: "#E2E8F0",
+    elevation:2
   },
 
-  detailsTitle: {
-    fontSize: 18,
+  cardTop: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+
+  parkingIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
+    backgroundColor: "#E0EDFF",
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 14,
+  },
+
+  title: {
+    fontSize: 16,
     fontWeight: "700",
-    marginBottom: 14,
+    color: "#0F172A",
   },
 
-  row: {
-    marginBottom: 12,
-  },
-
-  rowLabel: {
+  subtitle: {
     fontSize: 13,
     color: "#64748B",
-    fontWeight: "600",
-  },
-
-  rowValue: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: "#0F172A",
     marginTop: 2,
   },
 
-  /* 📞 CONTACT ROW */
-  contactRow: {
-    flexDirection: "row",
+  statusBox: {
     alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: "#F1F5F9",
+    backgroundColor: "#DCFCE7",
+    paddingVertical: 8,
+    paddingHorizontal: 12,
     borderRadius: 12,
-    padding: 12,
-    marginBottom: 12,
   },
 
-  callBtn: {
-    backgroundColor: "#16A34A",
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+  available: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#16A34A",
+  },
+
+  label: {
+    fontSize: 11,
+    color: "#16A34A",
+  },
+
+  /* BUTTONS */
+  buttonRow: {
+    flexDirection: "row",
+    marginTop: 18,
+    gap: 10,
+  },
+
+  slotBtn: {
+    flex: 1,
+    height: 46,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#2563EB",
+    backgroundColor: "#EFF6FF",
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+  },
+
+  slotBtnText: {
+    color: "#2563EB",
+    fontWeight: "600",
+    marginLeft: 6,
+  },
+
+  mapBtn: {
+    flex: 1,
+    height: 46,
+    borderRadius: 12,
+    backgroundColor: "#2563EB",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  mapBtnText: {
+    color: "#fff",
+    fontWeight: "600",
+    marginLeft: 6,
   },
 });

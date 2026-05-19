@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
     padding: 12,
     elevation: 2,
     gap: 10,
-    marginBottom: 35
+    marginBottom: 35,
   },
 
   activityTitle: {

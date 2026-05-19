@@ -2,20 +2,45 @@ const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema({
   name: String,
-  phone: { type: String, unique: true },
+
+  phone: {
+    type: String,
+    unique: true,
+  },
+
   admissionNo: String,
 
-  profilePhoto: String, // base64 string
-  idFront: String,      // base64 string
-  idBack: String,       // base64 string
+  role: {
+    type: String,
+    enum: [
+      "Student",
+      "Faculty",
+      "Staff",
+      "Security Guard",
+    ],
+    default: "Student",
+  },
+
+  profilePhoto: String,
+
+  idFront: String,
+
+  idBack: String,
 
   secret: String,
 
   approvalStatus: {
     type: String,
-    enum: ["pending", "approved", "rejected"],
+    enum: [
+      "pending",
+      "approved",
+      "rejected",
+    ],
     default: "pending",
   },
 });
 
-module.exports = mongoose.model("User", userSchema);
+module.exports = mongoose.model(
+  "User",
+  userSchema
+);

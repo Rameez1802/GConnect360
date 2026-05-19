@@ -15,6 +15,7 @@ router.post("/register", async (req, res) => {
       name,
       phone,
       admissionNo,
+      role,
       profilePhoto,
       idFront,
       idBack,
@@ -28,13 +29,14 @@ router.post("/register", async (req, res) => {
 
     const secret = speakeasy.generateSecret({
       length: 20,
-      name: `EduLink360`
+      name: `GConnect360`
     });
 
     const newUser = new User({
       name,
       phone,
       admissionNo,
+      role,
       profilePhoto, // base64
       idFront,
       idBack,
@@ -114,7 +116,8 @@ router.post("/verify-otp", async (req, res) => {
       phone: user.phone,
       name: user.name,
       admissionNo: user.admissionNo,
-      profilePhoto: user.profilePhoto
+      profilePhoto: user.profilePhoto,
+      role: user.role,
     },
   });
 });

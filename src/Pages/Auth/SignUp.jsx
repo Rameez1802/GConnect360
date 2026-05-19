@@ -14,12 +14,14 @@ import {
 import Icon from "react-native-vector-icons/Ionicons";
 import { launchCamera } from "react-native-image-picker";
 import { BASE_URL } from "../../config/api";
+import DropdownModal from "../../Components/DropdownModal";
 
 export default function SignUp({ navigation }) {
     const [name, setName] = useState("");
     const [phone, setPhone] = useState("");
     const [admissionNo, setAdmissionNo] = useState("");
-
+    const [role, setRole] = useState("Student");
+    const [roleModal, setRoleModal] = useState(false);
     const [profilePhoto, setProfilePhoto] = useState(null);
     const [idFront, setIdFront] = useState(null);
     const [idBack, setIdBack] = useState(null);
@@ -76,6 +78,7 @@ export default function SignUp({ navigation }) {
                     name,
                     phone,
                     admissionNo,
+                    role,
                     profilePhoto,
                     idFront,
                     idBack,
@@ -104,7 +107,7 @@ export default function SignUp({ navigation }) {
             {/* Top Header */}
             <View style={styles.topSection}>
                 <Icon name="person-add-outline" size={60} color="#fff" />
-                <Text style={styles.appName}>CampusConnect</Text>
+                <Text style={styles.appName}>GConnect360</Text>
             </View>
 
             {/* White Card */}
@@ -155,6 +158,44 @@ export default function SignUp({ navigation }) {
                             placeholderTextColor="#9CA3AF"
                         />
                     </View>
+
+                    {/* Role */}
+                    {/* ROLE */}
+                    <Text style={styles.roleLabel}>
+                        Select Role
+                    </Text>
+
+                    <TouchableOpacity
+                        style={styles.dropdownSelector}
+
+                        activeOpacity={0.8}
+
+                        onPress={() =>
+                            setRoleModal(true)
+                        }
+                    >
+
+                        <View style={styles.dropdownLeft}>
+
+                            <Icon
+                                name="people-outline"
+                                size={20}
+                                color="#6B7280"
+                            />
+
+                            <Text style={styles.dropdownValue}>
+                                {role}
+                            </Text>
+
+                        </View>
+
+                        <Icon
+                            name="chevron-down"
+                            size={20}
+                            color="#6B7280"
+                        />
+
+                    </TouchableOpacity>
 
                     {/* Profile Photo Button */}
                     <TouchableOpacity
@@ -257,6 +298,29 @@ export default function SignUp({ navigation }) {
 
                 </ScrollView>
             </View>
+            <DropdownModal
+                visible={roleModal}
+
+                items={[
+                    "Student",
+                    "Faculty",
+                    "Staff",
+                    "Security Guard",
+                ]}
+
+                selected={role}
+
+                onSelect={(item) => {
+
+                    setRole(item);
+
+                    setRoleModal(false);
+                }}
+
+                onClose={() =>
+                    setRoleModal(false)
+                }
+            />
             <Modal
                 transparent
                 visible={successModal}
@@ -475,6 +539,55 @@ const styles = StyleSheet.create({
         color: "#fff",
         fontSize: 16,
         fontWeight: "600",
+    },
+
+    roleLabel: {
+        fontSize: 14,
+        fontWeight: "700",
+        color: "#374151",
+        marginTop: 14,
+        marginBottom: 10,
+    },
+
+    roleLabel: {
+        fontSize: 14,
+        fontWeight: "700",
+        color: "#374151",
+        marginTop: 14,
+        marginBottom: 10,
+    },
+
+    dropdownSelector: {
+        height: 55,
+
+        backgroundColor: "#F3F4F6",
+
+        borderRadius: 15,
+
+        paddingHorizontal: 15,
+
+        flexDirection: "row",
+
+        alignItems: "center",
+
+        justifyContent: "space-between",
+
+        marginBottom: 8,
+    },
+
+    dropdownLeft: {
+        flexDirection: "row",
+        alignItems: "center",
+    },
+
+    dropdownValue: {
+        marginLeft: 10,
+
+        fontSize: 15,
+
+        color: "#111827",
+
+        fontWeight: "500",
     },
 
 });

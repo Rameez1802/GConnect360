@@ -1,6 +1,4 @@
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { View, TouchableOpacity } from "react-native";
-import Icon from "react-native-vector-icons/Ionicons";
 import ClassroomComplain from "./ClassroomComplain";
 import RaiseComplain from "../Classroom/RaiseComplain";
 
