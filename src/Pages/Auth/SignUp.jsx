@@ -159,8 +159,8 @@ export default function SignUp({ navigation }) {
                         />
                     </View>
 
+                
                     {/* Role */}
-                    {/* ROLE */}
                     <Text style={styles.roleLabel}>
                         Select Role
                     </Text>
